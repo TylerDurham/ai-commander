@@ -52,7 +52,7 @@ The endpoint URL is normalized from the stored base URL: a root URL becomes `/v1
 
 `models default <model>` validates that the model exists in a provider's `/models` list (default provider unless `--provider` is given) and pins it as `default_model`. `models list` marks the default model with `*`.
 
-`exec` POSTs a chat-completions payload (`model` and a user message containing the prompt) to the OpenAI-compatible `/chat/completions` endpoint and prints the reply content, showing a spinner while waiting. `--provider` defaults to `default_provider`; `--model` defaults to `default_model`. `--provider` has shell autocompletion for configured provider names; `--model` autocompletes model IDs from the selected provider (or the default provider). Enable shell completion with `aicmd --install-completion`.
+`exec` POSTs a streaming chat-completions payload (`model`, a user message containing the prompt, and `"stream": true`) to the OpenAI-compatible `/chat/completions` endpoint. It shows a spinner until the first chunk arrives, then streams reply content as SSE chunks are received. After completion it prints an execution stats table with total time, tokens/sec, completion tokens (from `usage` when provided, otherwise estimated from character count), prompt/total tokens when available, and chunk count. `--provider` defaults to `default_provider`; `--model` defaults to `default_model`. `--provider` has shell autocompletion for configured provider names; `--model` autocompletes model IDs from the selected provider (or the default provider). Enable shell completion with `aicmd --install-completion`.
 
 ## Project Structure
 
