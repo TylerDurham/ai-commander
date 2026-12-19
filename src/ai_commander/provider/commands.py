@@ -6,6 +6,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from ai_commander.completions import complete_provider
 from ai_commander.config import CONFIG_FILE, load_config, save_config
 from ai_commander.provider.service import (
     add_provider,
@@ -113,7 +114,7 @@ def provider_list(
 
 @provider_app.command("validate")
 def provider_validate(
-    name: Annotated[str, typer.Argument(help="Provider name to validate.")],
+    name: Annotated[str, typer.Argument(help="Provider name to validate.", autocompletion=complete_provider)],
 ) -> None:
     """Validate a stored provider by calling its /models endpoint."""
     config = _load_or_exit()

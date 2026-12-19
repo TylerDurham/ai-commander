@@ -6,8 +6,8 @@ import typer
 
 from ai_commander.cli.config import register as register_config
 from ai_commander.cli.exec import register as register_exec
-from ai_commander.models import register as register_models
-from ai_commander.provider import register as register_provider
+from ai_commander.models.commands import register as register_models
+from ai_commander.provider.commands import register as register_provider
 
 __version__ = "0.1.0"
 

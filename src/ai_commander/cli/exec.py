@@ -13,7 +13,7 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from ai_commander.cli.completions import complete_model, complete_provider
+from ai_commander.completions import complete_model, complete_provider
 from ai_commander.config import load_config
 from ai_commander.models.service import get_default_model
 from ai_commander.provider.service import resolve_provider
