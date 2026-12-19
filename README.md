@@ -10,9 +10,12 @@ uv run aicmd --version
 uv run aicmd config show
 uv run aicmd config set model '"gpt-4"'
 uv run aicmd provider add openai https://api.openai.com/v1 --token sk-... --default
+uv run aicmd p add openai https://api.openai.com/v1 --token sk-... --default  # alias
 uv run aicmd provider list
 uv run aicmd provider validate openai
 uv run aicmd provider remove openai
+uv run aicmd p ls                    # aliases: ls = list, rm = remove
+uv run aicmd p rm openai
 uv run aicmd models             # lists models for the default provider
 uv run aicmd models openai      # lists models for a specific provider
 ```

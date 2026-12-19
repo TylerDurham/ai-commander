@@ -36,7 +36,7 @@ def _mask_token(token: str) -> str:
     return f"****{token[-4:]}"
 
 
-@provider_app.command("add")
+@provider_app.command("add", help="Register an OpenAI-compatible provider.")
 def provider_add(
     name: Annotated[str, typer.Argument(help="Provider name.")],
     url: Annotated[str, typer.Argument(help="Provider base URL.")],
@@ -82,7 +82,7 @@ def provider_add(
         typer.echo(f"Set '{name}' as the default provider.")
 
 
-@provider_app.command("list")
+@provider_app.command("list", help="List all registered providers. Aliased with `ls`.")
 def provider_list(
     show_tokens: Annotated[
         bool,
@@ -134,7 +134,7 @@ def provider_validate(
     typer.echo(f"Provider '{name}' is reachable ({model_count} models available)")
 
 
-@provider_app.command("remove")
+@provider_app.command("remove", help="Remove a registered provider. Aliased with `rm`.")
 def provider_remove(
     name: Annotated[str, typer.Argument(help="Provider name to remove.")],
 ) -> None:
@@ -157,6 +157,12 @@ def provider_remove(
         typer.echo(f"Cleared default provider '{name}'.")
 
 
+# Aliased/shortcut subcommands. Don't show in help.
+provider_app.command("rm", hidden=True)(provider_remove)
+provider_app.command("ls", hidden=True)(provider_list)
+
+
 def register(app: typer.Typer) -> None:
-    """Register provider commands on the root Typer app."""
-    app.add_typer(provider_app, name="provider")
+    """Register provider commands and the 'p' alias on the root Typer app."""
+    app.add_typer(provider_app, name="providers", help="Manage OpenAI-compatible providers. Aliased with `p`.")
+    app.add_typer(provider_app, name="p", hidden=True)
