@@ -6,8 +6,9 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from ai_commander.config import load_config
+from ai_commander.config import CONFIG_FILE, load_config, save_config
 from ai_commander.models.client import fetch_provider_models
+from ai_commander.models.service import get_default_model, set_default_model
 from ai_commander.provider.service import resolve_provider
 
 models_app = typer.Typer(
@@ -35,6 +36,7 @@ def models_command(
     config = _load_or_exit()
     try:
         provider = resolve_provider(config, provider_name)
+        default_model = get_default_model(config)
     except ValueError as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
@@ -51,9 +53,50 @@ def models_command(
 
     table = Table(title=f"{provider['name']} models ({len(model_ids)})")
     table.add_column("Model")
+    table.add_column("Default")
     for model_id in sorted(model_ids):
-        table.add_row(model_id)
+        is_default = "*" if model_id == default_model else ""
+        table.add_row(model_id, is_default)
     Console().print(table)
+
+
+@models_app.command("default")
+def models_default(
+    model: Annotated[str, typer.Argument(help="Model ID to set as the default.")],
+    provider: Annotated[
+        str | None,
+        typer.Option("--provider", "-p", help="Provider to validate against. Uses the default provider if omitted."),
+    ] = None,
+) -> None:
+    """Validate a model against a provider and pin it as the default model."""
+    config = _load_or_exit()
+    try:
+        resolved_provider = resolve_provider(config, provider)
+    except ValueError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    try:
+        model_ids = fetch_provider_models(resolved_provider["url"], resolved_provider["api_token"])
+    except ValueError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if model not in model_ids:
+        typer.echo(
+            f"Error: model '{model}' is not available from provider '{resolved_provider['name']}'",
+            err=True,
+        )
+        raise typer.Exit(code=1)
+
+    try:
+        set_default_model(config, model)
+    except ValueError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    save_config(config)
+    typer.echo(f"Set '{model}' as the default model in {CONFIG_FILE}")
 
 
 models_app.command("ls", hidden=True)(models_command)

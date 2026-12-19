@@ -8,7 +8,9 @@ A Python CLI built with [uv](https://docs.astral.sh/uv/) for project and package
 uv run aicmd --help
 uv run aicmd --version
 uv run aicmd config show
-uv run aicmd config set model '"gpt-4"'
+uv run aicmd models default gpt-4o                        # validates and pins default model
+uv run aicmd exec "Explain recursion"                        # uses default provider and model
+uv run aicmd exec "Explain recursion" --provider openai --model gpt-4o
 uv run aicmd provider add openai https://api.openai.com/v1 --token sk-... --default
 uv run aicmd p add openai https://api.openai.com/v1 --token sk-... --default  # alias
 uv run aicmd provider list
@@ -29,6 +31,7 @@ The config lives at `~/.config/ai-commander/config.json` (mode `0600`) and is cr
 ```json
 {
   "default_provider": "openai",
+  "default_model": "gpt-4o",
   "providers": [
     {
       "name": "openai",
@@ -45,7 +48,11 @@ When adding or updating a provider, the CLI calls the OpenAI-compatible `GET /mo
 
 The endpoint URL is normalized from the stored base URL: a root URL becomes `/v1/models`, `/chat/completions` URLs are trimmed back to their base path, and existing base paths (such as `/v1` or `/v1beta/openai`) get `/models` appended.
 
-`provider add --default` (or an update with `--default`) pins that provider as `default_provider`. `provider list` marks it with `*`. Removing the default provider clears `default_provider`. `models` with no argument uses the default provider; otherwise pass a provider name.
+`provider add --default` (or an update with `--default`) pins that provider as `default_provider`. `provider list` marks it with `*`. Removing the default provider clears `default_provider`. `models list` with no argument uses the default provider; otherwise pass a provider name.
+
+`models default <model>` validates that the model exists in a provider's `/models` list (default provider unless `--provider` is given) and pins it as `default_model`. `models list` marks the default model with `*`.
+
+`exec` POSTs a chat-completions payload (`model` and a user message containing the prompt) to the OpenAI-compatible `/chat/completions` endpoint and prints the reply content. `--provider` defaults to `default_provider`; `--model` defaults to `default_model`.
 
 ## Project Structure
 
@@ -56,6 +63,7 @@ src/ai_commander/
 ├── cli/
 │   ├── app.py         # root Typer app, callback, registration
 │   ├── config.py      # config show/set commands
+│   ├── exec.py        # exec command and chat-completions client
 │   └── __init__.py
 ├── provider/
 │   ├── service.py     # provider CRUD and default-provider logic
@@ -63,7 +71,8 @@ src/ai_commander/
 │   └── __init__.py
 └── models/
     ├── client.py      # OpenAI-compatible /models endpoint client
-    ├── commands.py    # models Typer command
+    ├── service.py     # default-model config logic
+    ├── commands.py    # models Typer commands
     └── __init__.py
 ```
 
@@ -72,5 +81,5 @@ src/ai_commander/
 ```bash
 uv sync          # install dependencies
 uv add <package> # add a dependency
-uv run ai-commander
+uv run aicmd
 ```

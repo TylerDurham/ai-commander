@@ -10,7 +10,7 @@ from typing import Any
 CONFIG_DIR = Path.home() / ".config" / "ai-commander"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 CONFIG_MODE = 0o600
-DEFAULT_CONFIG = {"providers": [], "default_provider": None}
+DEFAULT_CONFIG = {"providers": [], "default_provider": None, "default_model": None}
 
 
 def load_config() -> dict[str, Any]:

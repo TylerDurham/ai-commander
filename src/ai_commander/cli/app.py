@@ -5,6 +5,7 @@ from typing import Annotated
 import typer
 
 from ai_commander.cli.config import register as register_config
+from ai_commander.cli.exec import register as register_exec
 from ai_commander.models import register as register_models
 from ai_commander.provider import register as register_provider
 
@@ -38,6 +39,7 @@ def callback(
 
 
 register_config(app)
+register_exec(app)
 register_provider(app)
 register_models(app)
 
