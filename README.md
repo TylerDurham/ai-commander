@@ -5,16 +5,16 @@ A Python CLI built with [uv](https://docs.astral.sh/uv/) for project and package
 ## Usage
 
 ```bash
-uv run ai-commander --help
-uv run ai-commander --version
-uv run ai-commander config show
-uv run ai-commander config set model '"gpt-4"'
-uv run ai-commander provider add openai https://api.openai.com/v1 --token sk-... --default
-uv run ai-commander provider list
-uv run ai-commander provider validate openai
-uv run ai-commander provider remove openai
-uv run ai-commander models             # lists models for the default provider
-uv run ai-commander models openai      # lists models for a specific provider
+uv run aicmd --help
+uv run aicmd --version
+uv run aicmd config show
+uv run aicmd config set model '"gpt-4"'
+uv run aicmd provider add openai https://api.openai.com/v1 --token sk-... --default
+uv run aicmd provider list
+uv run aicmd provider validate openai
+uv run aicmd provider remove openai
+uv run aicmd models             # lists models for the default provider
+uv run aicmd models openai      # lists models for a specific provider
 ```
 
 ## Configuration
