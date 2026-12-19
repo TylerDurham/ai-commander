@@ -16,8 +16,10 @@ uv run aicmd provider validate openai
 uv run aicmd provider remove openai
 uv run aicmd p ls                    # aliases: ls = list, rm = remove
 uv run aicmd p rm openai
-uv run aicmd models             # lists models for the default provider
-uv run aicmd models openai      # lists models for a specific provider
+uv run aicmd models list              # lists models for the default provider
+uv run aicmd models ls                # alias for list
+uv run aicmd models list openai       # lists models for a specific provider
+uv run aicmd m list                   # alias for models
 ```
 
 ## Configuration
