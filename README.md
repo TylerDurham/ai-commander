@@ -52,7 +52,7 @@ The endpoint URL is normalized from the stored base URL: a root URL becomes `/v1
 
 `models default <model>` validates that the model exists in a provider's `/models` list (default provider unless `--provider` is given) and pins it as `default_model`. `models list` marks the default model with `*`.
 
-`exec` POSTs a chat-completions payload (`model` and a user message containing the prompt) to the OpenAI-compatible `/chat/completions` endpoint and prints the reply content. `--provider` defaults to `default_provider`; `--model` defaults to `default_model`.
+`exec` POSTs a chat-completions payload (`model` and a user message containing the prompt) to the OpenAI-compatible `/chat/completions` endpoint and prints the reply content. `--provider` defaults to `default_provider`; `--model` defaults to `default_model`. `--provider` has shell autocompletion for configured provider names; `--model` autocompletes model IDs from the selected provider (or the default provider). Enable shell completion with `aicmd --install-completion`.
 
 ## Project Structure
 

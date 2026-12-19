@@ -9,8 +9,9 @@ from urllib.parse import urlparse, urlunparse
 import typer
 
 from ai_commander.config import load_config
+from ai_commander.models.client import fetch_provider_models
 from ai_commander.models.service import get_default_model
-from ai_commander.provider.service import resolve_provider
+from ai_commander.provider.service import get_providers, resolve_provider
 
 EXEC_TIMEOUT_SECONDS = 30
 
@@ -41,6 +42,35 @@ def chat_completions_endpoint(url: str) -> str:
     return urlunparse(
         (parsed.scheme, parsed.netloc, chat_path, parsed.params, parsed.query, parsed.fragment)
     )
+
+
+def complete_provider(incomplete: str) -> list[tuple[str, str]]:
+    """Autocomplete configured provider names with their URLs as descriptions."""
+    try:
+        providers = get_providers(load_config())
+    except ValueError:
+        return []
+    return [
+        (provider["name"], provider["url"])
+        for provider in providers
+        if provider["name"].startswith(incomplete)
+    ]
+
+
+def complete_model(ctx: typer.Context, incomplete: str) -> list[tuple[str, str]]:
+    """Autocomplete model IDs from the selected provider or the default provider."""
+    try:
+        config = load_config()
+        provider_name = ctx.params.get("provider") or None
+        provider = resolve_provider(config, provider_name)
+        model_ids = fetch_provider_models(provider["url"], provider["api_token"])
+    except ValueError:
+        return []
+    return [
+        (model_id, provider["name"])
+        for model_id in sorted(model_ids)
+        if model_id.startswith(incomplete)
+    ]
 
 
 def execute_prompt(url: str, api_token: str, model: str, prompt: str) -> str:
@@ -97,11 +127,21 @@ def exec_command(
     prompt: Annotated[str, typer.Argument(help="Prompt to send to the model.")],
     provider: Annotated[
         str | None,
-        typer.Option("--provider", "-p", help="Provider name. Uses the default provider if omitted."),
+        typer.Option(
+            "--provider",
+            "-p",
+            help="Provider name. Uses the default provider if omitted.",
+            autocompletion=complete_provider,
+        ),
     ] = None,
     model: Annotated[
         str | None,
-        typer.Option("--model", "-m", help="Model name. Uses the default model if omitted."),
+        typer.Option(
+            "--model",
+            "-m",
+            help="Model name. Uses the default model if omitted.",
+            autocompletion=complete_model,
+        ),
     ] = None,
 ) -> None:
     """Execute a prompt against an OpenAI-compatible model and print the reply."""
