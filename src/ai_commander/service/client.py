@@ -1,4 +1,4 @@
-"""OpenAI-compatible models endpoint client."""
+"""OpenAI-compatible endpoint client."""
 
 from __future__ import annotations
 
@@ -27,6 +27,26 @@ def models_endpoint(url: str) -> str:
 
     return urlunparse(
         (parsed.scheme, parsed.netloc, models_path, parsed.params, parsed.query, parsed.fragment)
+    )
+
+
+def chat_completions_endpoint(url: str) -> str:
+    """Build the OpenAI-compatible POST /chat/completions URL from a provider URL."""
+    parsed = urlparse(url.rstrip("/"))
+    path = parsed.path.rstrip("/")
+
+    if path.endswith("/chat/completions"):
+        chat_path = path
+    elif path.endswith("/models"):
+        base_path = path[: -len("/models")]
+        chat_path = f"{base_path or '/v1'}/chat/completions"
+    elif not path:
+        chat_path = "/v1/chat/completions"
+    else:
+        chat_path = f"{path}/chat/completions"
+
+    return urlunparse(
+        (parsed.scheme, parsed.netloc, chat_path, parsed.params, parsed.query, parsed.fragment)
     )
 
 

@@ -6,9 +6,10 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from ai_commander.completions import complete_provider
-from ai_commander.config import CONFIG_FILE, load_config, save_config
-from ai_commander.provider.service import (
+from ai_commander.cli.cmd_completions import complete_provider
+from ai_commander.config import CONFIG_FILE, load_config_or_exit, save_config
+from ai_commander.service.client import validate_provider_endpoint
+from ai_commander.service.providers import (
     add_provider,
     get_default_provider,
     get_providers,
@@ -21,14 +22,6 @@ provider_app = typer.Typer(
     help="Manage OpenAI-compatible providers.",
     no_args_is_help=True,
 )
-
-
-def _load_or_exit() -> dict[str, object]:
-    try:
-        return load_config()
-    except ValueError as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
 
 
 def _mask_token(token: str) -> str:
@@ -54,14 +47,12 @@ def provider_add(
     if token is None:
         token = typer.prompt("API token", hide_input=True)
 
-    config = _load_or_exit()
+    config = load_config_or_exit()
     try:
         updated = add_provider(config, name, url, token)
     except ValueError as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
-
-    from ai_commander.models.client import validate_provider_endpoint
 
     try:
         model_count = validate_provider_endpoint(url, token)
@@ -91,7 +82,7 @@ def provider_list(
     ] = False,
 ) -> None:
     """List configured providers."""
-    config = _load_or_exit()
+    config = load_config_or_exit()
     try:
         providers = get_providers(config)
         default_provider = get_default_provider(config)
@@ -117,14 +108,12 @@ def provider_validate(
     name: Annotated[str, typer.Argument(help="Provider name to validate.", autocompletion=complete_provider)],
 ) -> None:
     """Validate a stored provider by calling its /models endpoint."""
-    config = _load_or_exit()
+    config = load_config_or_exit()
     try:
         provider = resolve_provider(config, name)
     except ValueError as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
-
-    from ai_commander.models.client import validate_provider_endpoint
 
     try:
         model_count = validate_provider_endpoint(provider["url"], provider["api_token"])
@@ -136,11 +125,11 @@ def provider_validate(
 
 
 @provider_app.command("remove", help="Remove a registered provider. Aliased with `rm`.")
-def provider_remove(
-    name: Annotated[str, typer.Argument(help="Provider name to remove.")],
+def provider_remove_command(
+    name: Annotated[str, typer.Argument(help="Provider name to remove.", autocompletion=complete_provider)],
 ) -> None:
     """Remove a configured provider."""
-    config = _load_or_exit()
+    config = load_config_or_exit()
     try:
         was_default = get_default_provider(config) == name
         removed = remove_provider(config, name)
@@ -159,7 +148,7 @@ def provider_remove(
 
 
 # Aliased/shortcut subcommands. Don't show in help.
-provider_app.command("rm", hidden=True)(provider_remove)
+provider_app.command("rm", hidden=True)(provider_remove_command)
 provider_app.command("ls", hidden=True)(provider_list)
 
 

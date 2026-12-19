@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+import typer
+
 CONFIG_DIR = Path.home() / ".config" / "ai-commander"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 CONFIG_MODE = 0o600
@@ -27,6 +29,15 @@ def load_config() -> dict[str, Any]:
         raise ValueError(f"Config in {CONFIG_FILE} must be a JSON object")
 
     return data
+
+
+def load_config_or_exit() -> dict[str, object]:
+    """Load the config file, exiting with an error message if it is invalid."""
+    try:
+        return load_config()
+    except ValueError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
 
 
 def save_config(config: dict[str, Any]) -> Path:
