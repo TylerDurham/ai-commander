@@ -7,6 +7,7 @@ from typing import Annotated
 from urllib.parse import urlparse, urlunparse
 
 import typer
+from rich.console import Console
 
 from ai_commander.config import load_config
 from ai_commander.models.client import fetch_provider_models
@@ -158,8 +159,12 @@ def exec_command(
         typer.echo("Error: no model specified and no default model is set", err=True)
         raise typer.Exit(code=1)
 
+    console = Console()
     try:
-        reply = execute_prompt(resolved_provider["url"], resolved_provider["api_token"], model_name, prompt)
+        with console.status("Waiting for model response...", spinner="dots"):
+            reply = execute_prompt(
+                resolved_provider["url"], resolved_provider["api_token"], model_name, prompt
+            )
     except ValueError as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
