@@ -54,27 +54,14 @@ The endpoint URL is normalized from the stored base URL: a root URL becomes `/v1
 
 `exec` POSTs a streaming chat-completions payload (`model`, a user message containing the prompt, and `"stream": true`) to the OpenAI-compatible `/chat/completions` endpoint. It shows a spinner until the first chunk arrives, then streams reply content as SSE chunks are received. After completion it prints an execution stats table with total time, tokens/sec, completion tokens (from `usage` when provided, otherwise estimated from character count), prompt/total tokens when available, and chunk count. `--provider` defaults to `default_provider`; `--model` defaults to `default_model`. `--provider` has shell autocompletion for configured provider names; `--model` autocompletes model IDs from the selected provider (or the default provider). Enable shell completion with `aicmd --install-completion`.
 
-## Project Structure
+## How It Works
 
-```
-src/ai_commander/
-├── __init__.py        # exports main entry point
-├── config.py          # config file load/save/ensure
-├── cli/
-│   ├── app.py         # root Typer app, callback, registration
-│   ├── config.py      # config show/set commands
-│   ├── exec.py        # exec command and chat-completions client
-│   └── __init__.py
-├── provider/
-│   ├── service.py     # provider CRUD and default-provider logic
-│   ├── commands.py    # provider Typer commands
-│   └── __init__.py
-└── models/
-    ├── client.py      # OpenAI-compatible /models endpoint client
-    ├── service.py     # default-model config logic
-    ├── commands.py    # models Typer commands
-    └── __init__.py
-```
+The CLI is split into two layers that communicate in one direction:
+
+- **CLI layer** — the `aicmd` entry point builds a root Typer app and registers command groups (`exec`, `config`, `providers`, `models`) on it. Each command group is a Typer sub-app defined in its own module; commands parse arguments, call into the service layer, and render output with Rich. Shell autocompletion for provider and model names is provided by a small shared helper module in the same layer.
+- **Service layer** — pure functions, no CLI or HTTP output. Config loading/saving and provider/model lookup logic (defaults, add/remove, resolution) live here, along with the OpenAI-compatible endpoint client that builds request URLs and calls `/models`.
+
+Commands never talk to each other; they all go through the service layer, which keeps the logic testable in isolation. A typical flow: `exec` resolves the requested provider and model (falling back to the defaults from config), the endpoint client POSTs the streaming chat-completions payload, and the command streams the reply back to the terminal while collecting token stats.
 
 ## Development
 
