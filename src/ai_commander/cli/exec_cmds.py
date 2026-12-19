@@ -7,16 +7,16 @@ import urllib.request
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Annotated
-from urllib.parse import urlparse, urlunparse
 
 import typer
 from rich.console import Console
 from rich.table import Table
 
-from ai_commander.completions import complete_model, complete_provider
-from ai_commander.config import load_config
-from ai_commander.models.service import get_default_model
-from ai_commander.provider.service import resolve_provider
+from ai_commander.cli.cmd_completions import complete_model, complete_provider
+from ai_commander.config import load_config_or_exit
+from ai_commander.service.client import chat_completions_endpoint
+from ai_commander.service.models import get_default_model
+from ai_commander.service.providers import resolve_provider
 
 EXEC_TIMEOUT_SECONDS = 30
 
@@ -28,34 +28,6 @@ class StreamStats:
     total_tokens: int | None = None
     chunks: int = 0
     content_chars: int = 0
-
-
-def _load_or_exit() -> dict[str, object]:
-    try:
-        return load_config()
-    except ValueError as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
-
-
-def chat_completions_endpoint(url: str) -> str:
-    """Build the OpenAI-compatible POST /chat/completions URL from a provider URL."""
-    parsed = urlparse(url.rstrip("/"))
-    path = parsed.path.rstrip("/")
-
-    if path.endswith("/chat/completions"):
-        chat_path = path
-    elif path.endswith("/models"):
-        base_path = path[: -len("/models")]
-        chat_path = f"{base_path or '/v1'}/chat/completions"
-    elif not path:
-        chat_path = "/v1/chat/completions"
-    else:
-        chat_path = f"{path}/chat/completions"
-
-    return urlunparse(
-        (parsed.scheme, parsed.netloc, chat_path, parsed.params, parsed.query, parsed.fragment)
-    )
 
 
 def _update_usage(stats: StreamStats, usage: object) -> None:
@@ -217,7 +189,7 @@ def exec_command(
     ] = None,
 ) -> None:
     """Execute a prompt against an OpenAI-compatible model and print the reply."""
-    config = _load_or_exit()
+    config = load_config_or_exit()
     try:
         resolved_provider = resolve_provider(config, provider)
         default_model = get_default_model(config)

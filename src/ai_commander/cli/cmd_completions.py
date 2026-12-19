@@ -1,16 +1,17 @@
-"""Typer autocompletion helpers for the exec command."""
+"""Shared Typer autocompletion helpers."""
 
 import typer
 
 from ai_commander.config import load_config
-from ai_commander.models.client import fetch_provider_models
-from ai_commander.provider.service import get_providers, resolve_provider
+from ai_commander.service.client import fetch_provider_models
+from ai_commander.service.providers import get_providers, resolve_provider
 
 
 def complete_provider(incomplete: str) -> list[tuple[str, str]]:
     """Autocomplete configured provider names with their URLs as descriptions."""
     try:
-        providers = get_providers(load_config())
+        config = load_config()
+        providers = get_providers(config)
     except ValueError:
         return []
     return [

@@ -4,10 +4,10 @@ from typing import Annotated
 
 import typer
 
-from ai_commander.cli.config import register as register_config
-from ai_commander.cli.exec import register as register_exec
-from ai_commander.models.commands import register as register_models
-from ai_commander.provider.commands import register as register_provider
+from ai_commander.cli.config_cmds import register as register_config
+from ai_commander.cli.exec_cmds import register as register_exec
+from ai_commander.cli.model_cmds import register as register_models
+from ai_commander.cli.provider_cmds import register as register_provider
 
 __version__ = "0.1.0"
 
