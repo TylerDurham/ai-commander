@@ -1,7 +1,7 @@
 ## Speed Summary
 
 **Overall takeaway:**  
-`mlx.snork.co / Qwen3.8-27B-UD-Q4_K_M` generally shows higher token-generation speed, especially on short/medium prompts. `ollama.snork.co / qwen3.8:latest` has more variance and a few slower calls, but total time alone can be misleading because output length differs across prompts.
+`mlx / Qwen3.8-27B-UD-Q4_K_M` generally shows higher token-generation speed, especially on short/medium prompts. `ollama.snork.co / qwen3.8:latest` has more variance and a few slower calls, but total time alone can be misleading because output length differs across prompts.
 
 ---
 
@@ -9,8 +9,8 @@
 
 | Provider / Model | Runs | Avg Total Time | Median Time | Avg Listed TPS | Output-Weighted TPS | Completion Tokens |
 |---|---:|---:|---:|---:|---:|---:|
-| `mlx.snork.co` / `Qwen3.8-27B-UD-Q4_K_M` | 20 | 5.68s | 1.42s | 92.9 t/s | 74.0 t/s | 8,406 |
-| `ollama.snork.co` / `qwen3.8:latest` | 10 | 7.04s | 3.12s | 54.6 t/s | 53.8 t/s | 3,787 |
+| `mlx` / `Qwen3.8-27B-UD-Q4_K_M` | 20 | 5.68s | 1.42s | 92.9 t/s | 74.0 t/s | 8,406 |
+| `ollama` / `qwen3.8:latest` | 10 | 7.04s | 3.12s | 54.6 t/s | 53.8 t/s | 3,787 |
 
 **Notes:**
 

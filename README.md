@@ -200,6 +200,12 @@ The command appends the CSV contents to the analysis prompt and streams the mode
 
 The analysis is always written to a markdown file via `--output` (`-o`). If you supply a path, it's used as-is. If you omit it, the analysis is saved next to the timings file using the same base name with a `.md` extension (e.g. `timings.csv` → `timings.md`). Parent directories are created as needed.
 
+Here's an example of the feature in action:
+
+- [sample-timings.sh](sample-timings.sh) — the script that generated the sample runs
+- [sample-timings.csv](sample-timings.csv) — the collected timings data
+- [sample-timings.md](sample-timings.md) — the resulting analysis
+
 ## Sample Prompts You Can Use
 
 The `samples/` directory contains ready-to-use prompt specs that exercise different `exec` features. Use them as starting points or as a quick smoke test against a provider.
