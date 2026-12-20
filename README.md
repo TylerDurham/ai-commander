@@ -1,5 +1,7 @@
 # AI Commander
 
+Python CLI for hitting OpenAI-compatible endpoints for testing.
+
 A Python CLI built with [uv](https://docs.astral.sh/uv/) for project and package management and [Typer](https://typer.tiangolo.com/) for command-line interfaces.
 
 ## Usage
