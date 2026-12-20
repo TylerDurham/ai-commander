@@ -59,11 +59,35 @@ else
   uv tool install . --editable
 
   # --- install shell completion ---------------------------------------------
+  # Try auto-detection first. On some terminals (e.g. tmux, CI) shellingham
+  # can't find the shell process and detection fails, so fall back to an
+  # explicit shell rather than silently skipping completion.
   info "Installing shell completion..."
   if aicmd --install-completion; then
     info "Shell completion installed (restart your terminal to enable it)."
   else
-    warn "Could not install shell completion — check that your shell is supported."
+    case "${SHELL:-}" in
+      */zsh)
+        info "Shell auto-detection failed — installing zsh completion explicitly..."
+        if aicmd --install-completion zsh; then
+          info "Zsh shell completion installed (restart your terminal to enable it)."
+        else
+          warn "Could not install zsh shell completion."
+        fi
+        ;;
+      */bash)
+        info "Shell auto-detection failed — installing bash completion explicitly..."
+        if aicmd --install-completion bash; then
+          info "Bash shell completion installed (restart your terminal to enable it)."
+        else
+          warn "Could not install bash shell completion."
+        fi
+        ;;
+      *)
+        warn "Could not install shell completion (auto-detection failed and SHELL is not zsh/bash)."
+        warn "Install it manually with:  aicmd --install-completion zsh"
+        ;;
+    esac
   fi
 
   # --- verify ----------------------------------------------------------------
