@@ -1,8 +1,14 @@
+---
+date-created: 2026-12-20T12:49:09
+date-modified: 2026-12-20T12:59:30
+---
+
 # AI Commander
 
 Python CLI for hitting OpenAI-compatible endpoints for testing, built with [uv](https://docs.astral.sh/uv/) for project and package management and [Typer](https://typer.tiangolo.com/) for command-line interfaces.
 
-I wrote this tool when I started exploring running models locally, and found myself running `curl` so many times, I figured I'd make life a little easier. It got me 
+I wrote this tool when I started exploring running models locally, and found myself running `curl` so many times, I figured I'd make life a little easier. It got me
+
 familiar with the [Open AI API Specification](https://developers.openai.com/api/reference/overview/) and I learned a lot about the models I run in my local AI lab.
 
 This tool was built using `Qwen3.8-27B-UD-Q4_K_M` paired with `Qwen3.8-27B-DFlash2` running on the [oMLX](https://omlx.ai/) inference engine on Apple Silicon. A secondary objective of this project was to test local AI coding, documentation, and troubleshooting... and the objective was simple: *Don't use Claude Code*. With the model above, the goal was met. Rather than purely "vibe-coding", I fed _reasonable_ tasks into the agent (my harness was [OpenCode](https://opencode.ai/)), and the models performed ***exceptionally*** well.
@@ -10,14 +16,16 @@ This tool was built using `Qwen3.8-27B-UD-Q4_K_M` paired with `Qwen3.8-27B-DFlas
 ## Table of Contents
 
 - [Installation](#installation)
-- [Usage](#usage)
+- [Command Examples](#command-examples)
 - [Configuration](#configuration)
   - [Environment Variable Values](#environment-variable-values)
-  - [Prompt Files](#prompt-files)
-  - [Tool Files](#tool-files)
-  - [Extra Request Parameters](#extra-request-parameters)
-  - [Timing Stats (CSV)](#timing-stats-csv)
-  - [Analyzing Timings](#analyzing-timings)
+- [Running Prompts & Tools](#running-prompts--tools)
+  - [Using Prompt Files](#using-prompt-files)
+  - [Using Tool Files](#using-tool-files)
+  - [Using Extra Request Parameters](#using-extra-request-parameters)
+- [Analyzing LLM Performance](#analyzing-llm-performance)
+  - [Gathering Timing Stats](#gathering-timing-stats)
+  - [Analyzing Timing Stats](#analyzing-timing-stats)
 - [Sample Prompts You Can Use](#sample-prompts-you-can-use)
 - [How It Works](#how-it-works)
 - [Development](#development)
@@ -38,7 +46,7 @@ Or, for local development, install editable into the project environment (run th
 
 `install.sh` installs [uv](https://docs.astral.sh/uv/) automatically if it's not already present.
 
-## Usage
+## Command Examples
 
 | Command | Description | Example |
 | --- | --- | --- |
@@ -71,7 +79,8 @@ Or, for local development, install editable into the project environment (run th
 
 ## Configuration
 
-The config lives at `~/.config/ai-commander/config.json` (mode `0600`) and is created automatically. While the config file is set with 
+The config lives at `~/.config/ai-commander/config.json` (mode `0600`) and is created automatically. While the config file is set with
+
 `0600` permissions, you may wish to load an `api_token` from `env`. See the next section on ***Environment Variable Values***.
 
 Providers are stored as a list under `"providers"`:
@@ -137,7 +146,9 @@ The endpoint URL is normalized from the stored base URL: a root URL becomes `/v1
 
 `exec` POSTs a streaming chat-completions payload (`model`, a user message containing the prompt, and `"stream": true`) to the OpenAI-compatible `/chat/completions` endpoint. It shows a spinner until the first chunk arrives, then streams reply content as SSE chunks are received. After completion it prints an execution stats table with total time, tokens/sec, completion tokens (from `usage` when provided, otherwise estimated from character count), prompt/total tokens when available, and chunk count. `--provider` defaults to `default_provider`; `--model` defaults to the resolved provider's `default_model`. `--provider` has shell autocompletion for configured provider names; `--model` autocompletes model IDs from the selected provider (or the default provider). Enable shell completion with `aicmd --install-completion`.
 
-### Prompt Files
+## Running Prompts & Tools
+
+### Using Prompt Files
 
 `exec` can take its prompt from a JSON file via `--file` (`-f`). When `--file` is given, the positional prompt argument is optional (though you can still pass both — the inline prompt is appended to the file's prompt). The file is a JSON object with:
 
@@ -153,7 +164,7 @@ The endpoint URL is normalized from the stored base URL: a root URL becomes `/v1
 
 As an alternative to `prompt`, the file may instead contain a `messages` array (the last `user` message is used as the prompt), which is handy when you want to pass a short multi-turn context.
 
-### Tool Files
+### Using Tool Files
 
 Pass a standalone tools file via `--tools` (`-t`). The file is a JSON array of OpenAI function-tool objects. The tools are sent in the chat-completions request and, if the model responds with a `tool_calls` payload, the requested tool calls are shown in a "Tool calls requested" panel after the reply.
 
@@ -178,7 +189,10 @@ Pass a standalone tools file via `--tools` (`-t`). The file is a JSON array of O
 
 The tools file is independent of the prompt spec, so you can reuse the same tools file across different prompts. This only *requests* tool calls; the CLI does not execute them. See `samples/agent_tools.json` for a multi-tool example.
 
-### Extra Request Parameters
+> [!Important] Tools are not called!
+> The tools specified in the tools file will not be run. It is only to show how the LLM will respond to tool prompts.
+
+### Using Extra Request Parameters
 
 Any prompt-spec key other than `prompt`, `system`, `messages`, and `tools` is passed through to the chat-completions request as-is. This lets you set standard parameters like `temperature`, `max_tokens`, `top_p`, `seed`, or provider-specific ones like `reasoning_effort` without code changes:
 
@@ -193,17 +207,27 @@ Any prompt-spec key other than `prompt`, `system`, `messages`, and `tools` is pa
 
 If the provider doesn't recognize a parameter, it will return an error, which is surfaced in the CLI output. See `samples/low_temperature.json` for an example.
 
-### Timing Stats (CSV)
+## Analyzing LLM Performance
 
-Pass `--timings` (`-T`) a file path to append the run's timing and token stats to a CSV. The file is created with a header if it doesn't exist, and appended to if it does — handy for benchmarking the same prompt across models or runs.
+### Gathering Timing Stats
+
+Pass `--timings` (`-T`) a file path to append the run's timing and token stats in `CSV` format. The file is created with a header if it doesn't exist, and appended to if it does — handy for benchmarking the same prompt across models or runs.
+
+**Timing a Simple Prompt:**
 
 ```bash
 aicmd exec "Explain recursion" -T timings.csv
 ```
 
+**Timing a File Prompt with Tools:**
+
+```bash
+aicmd exec -f ./samples/call_weather_tool.json -T ./samples/agent_tools.json -T timings.csv
+```
+
 Columns: `provider, model, Total Time, Tokens per Second, Completion Tokens, Prompt Tokens, Total Tokens, Chunks, Prompt`. The `Prompt` column holds the first 100 characters of the prompt used. Prompt/total token fields are left blank when the provider doesn't report usage; completion tokens are estimated from output length when not provided.
 
-### Analyzing Timings
+### Analyzing Timing Stats
 
 The `analyze` command sends a timings CSV to a model for analysis. Pass the CSV file path (required) and, optionally, a custom analysis prompt. If no prompt is given, a default prompt is used that asks the model to perform a basic analysis and provide insights and recommendations. `--provider` and `--model` work the same as with `exec`.
 
