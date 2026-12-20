@@ -8,7 +8,12 @@ from rich.table import Table
 
 from ai_commander.cli.cmd_completions import complete_provider
 from ai_commander.cli.errors import fail, fail_on_value_error
-from ai_commander.config import CONFIG_FILE, load_config_or_exit, save_config
+from ai_commander.config import (
+    CONFIG_FILE,
+    load_config_or_exit,
+    resolve_env_value,
+    save_config,
+)
 from ai_commander.service.client import fetch_provider_models, validate_provider_endpoint
 from ai_commander.service.providers import (
     add_provider,
@@ -52,14 +57,23 @@ def provider_add(
     if token is None:
         token = typer.prompt("API token", hide_input=True)
 
+    # A {env:VAR} reference is kept as-is in the config so the actual token
+    # value is never persisted; the resolved value is used only for the
+    # endpoint check below.
+    stored_token = token
+    try:
+        api_token = resolve_env_value(token, "--token")
+    except ValueError as exc:
+        fail_on_value_error(exc)
+
     config = load_config_or_exit()
     try:
-        updated = add_provider(config, name, url, token, default_model=model)
+        updated = add_provider(config, name, url, stored_token, default_model=model)
     except ValueError as exc:
         fail_on_value_error(exc)
 
     try:
-        model_count = validate_provider_endpoint(url, token)
+        model_count = validate_provider_endpoint(url, api_token)
     except ValueError as exc:
         fail_on_value_error(exc)
 
@@ -71,7 +85,7 @@ def provider_add(
 
     if model is not None:
         try:
-            model_ids = fetch_provider_models(url, token)
+            model_ids = fetch_provider_models(url, api_token)
             if model not in model_ids:
                 raise ValueError(f"model '{model}' is not available from this provider")
         except ValueError as exc:
