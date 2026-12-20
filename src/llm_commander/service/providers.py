@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import urlparse
 
-from ai_commander.service.models import get_provider_default_model
+from llm_commander.service.models import get_provider_default_model
 
 
 def get_providers(config: dict[str, Any]) -> list[dict[str, str]]:

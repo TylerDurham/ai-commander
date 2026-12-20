@@ -1,20 +1,20 @@
-"""Root Typer app assembly for AI Commander."""
+"""Root Typer app assembly for LLM Commander."""
 
 from typing import Annotated
 
 import typer
 
-from ai_commander.cli.analyze_cmds import register as register_analyze
-from ai_commander.cli.config_cmds import register as register_config
-from ai_commander.cli.exec_cmds import register as register_exec
-from ai_commander.cli.model_cmds import register as register_models
-from ai_commander.cli.provider_cmds import register as register_provider
+from llm_commander.cli.analyze_cmds import register as register_analyze
+from llm_commander.cli.config_cmds import register as register_config
+from llm_commander.cli.exec_cmds import register as register_exec
+from llm_commander.cli.model_cmds import register as register_models
+from llm_commander.cli.provider_cmds import register as register_provider
 
 __version__ = "0.1.0"
 
 app = typer.Typer(
-    name="ai-commander",
-    help="AI Commander CLI.",
+    name="llm-commander",
+    help="LLM Commander CLI.",
     no_args_is_help=True,
     invoke_without_command=True,
     rich_markup_mode="rich",
@@ -33,9 +33,9 @@ def callback(
         ),
     ] = False,
 ) -> None:
-    """Global options for AI Commander."""
+    """Global options for LLM Commander."""
     if version:
-        typer.echo(f"ai-commander {__version__}")
+        typer.echo(f"llm-commander {__version__}")
         raise typer.Exit()
 
 

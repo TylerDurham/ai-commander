@@ -5,10 +5,10 @@ from typing import Annotated
 
 import typer
 
-from ai_commander.config import CONFIG_FILE, ensure_config, load_config_or_exit, save_config
+from llm_commander.config import CONFIG_FILE, ensure_config, load_config_or_exit, save_config
 
 config_app = typer.Typer(
-    help="Manage the AI Commander configuration.",
+    help="Manage the LLM Commander configuration.",
     no_args_is_help=True,
 )
 

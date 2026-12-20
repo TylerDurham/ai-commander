@@ -2,7 +2,7 @@
 
 import json
 
-from ai_commander.service.prompts import (
+from llm_commander.service.prompts import (
     extract_extra_params,
     extract_from_messages,
     extract_system_prompt,

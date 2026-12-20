@@ -1,4 +1,4 @@
-# AI Commander
+# LLM Commander
 
 Python CLI for hitting OpenAI-compatible endpoints for testing, built with [uv](https://docs.astral.sh/uv/) for project and package management and [Typer](https://typer.tiangolo.com/) for command-line interfaces.
 
@@ -25,13 +25,13 @@ This tool was built using `Qwen3.8-27B-UD-Q4_K_M` paired with `Qwen3.8-27B-DFlas
 
 ## Installation
 
-Install the `aicmd` command into `~/.local/bin` (so it's directly on your PATH) and set up shell completion:
+Install the `llmcmd` program into `~/.local/bin` (so it's directly on your PATH) and set up shell completion:
 
 ```bash
 ./install.sh
 ```
 
-Or, for local development, install editable into the project environment (run the CLI with `uv run aicmd` from the repo root):
+Or, for local development, install into the project environment (run the CLI with `uv run llmcmd` from the repo root):
 
 ```bash
 ./install.sh --dev
@@ -43,36 +43,36 @@ Or, for local development, install editable into the project environment (run th
 
 | Command | Description | Example |
 | --- | --- | --- |
-| `aicmd --help` | Show help | `aicmd --help` |
-| `aicmd --version` | Show the version | `aicmd --version` |
-| `aicmd config show` | Show the config file location and its contents | `aicmd config show` |
-| `aicmd exec` | Execute a prompt against a provider; uses the default provider and model unless given | `aicmd exec "Explain recursion"` |
-|  | Specify the provider and model explicitly | `aicmd exec "Explain recursion" --provider openai --model gpt-4o` |
-|  | Prompt from a JSON file (prompt arg optional) | `aicmd exec --file spec.json` |
-|  | Also send tools from a JSON file | `aicmd exec --file spec.json --tools tools.json` |
-|  | Inline prompt + tools file | `aicmd exec "What's the weather?" -t tools.json` |
-|  | Append timing stats to a CSV | `aicmd exec "Explain recursion" -T timings.csv` |
-| `aicmd analyze` | Send a timings CSV to a model for analysis (default prompt) | `aicmd analyze timings.csv` |
-|  | Custom analysis prompt | `aicmd analyze timings.csv "Summarize speed."` |
-|  | Use a different model | `aicmd analyze timings.csv --model llama-3.3-70b` |
-|  | Use a different provider | `aicmd analyze timings.csv --provider ollama` |
-|  | Combine provider, model, and output file | `aicmd analyze timings.csv --provider openai --model gpt-4o -o report.md` |
-|  | Write the analysis to a file | `aicmd analyze timings.csv -o report.md` |
-| `aicmd provider add` | Add (or update) a provider; `p` is an alias for `provider` | `aicmd provider add openai https://api.openai.com/v1 --token sk-... --default` |
-|  | Aliased form | `aicmd p add openai https://api.openai.com/v1 --token sk-... --default` |
-| `aicmd provider list` | List all registered providers; `ls` is an alias | `aicmd provider list` |
-|  | Aliased form | `aicmd p ls` |
-| `aicmd provider validate` | Validate a stored provider by calling its `/models` endpoint | `aicmd provider validate openai` |
-| `aicmd provider remove` | Remove a provider; `rm` is an alias | `aicmd provider remove openai` |
-|  | Aliased form | `aicmd p rm openai` |
-| `aicmd models list` | List models for the default provider; `ls` and `m` are aliases | `aicmd models list` |
-|  | List models for a specific provider | `aicmd models list openai` |
-|  | Aliased form | `aicmd m list` |
-| `aicmd models default` | Validate and pin a provider's default model | `aicmd models default gpt-4o` |
+| `llmcmd --help` | Show help | `llmcmd --help` |
+| `llmcmd --version` | Show the version | `llmcmd --version` |
+| `llmcmd config show` | Show the config file location and its contents | `llmcmd config show` |
+| `llmcmd exec` | Execute a prompt against a provider; uses the default provider and model unless given | `llmcmd exec "Explain recursion"` |
+|  | Specify the provider and model explicitly | `llmcmd exec "Explain recursion" --provider openai --model gpt-4o` |
+|  | Prompt from a JSON file (prompt arg optional) | `llmcmd exec --file spec.json` |
+|  | Also send tools from a JSON file | `llmcmd exec --file spec.json --tools tools.json` |
+|  | Inline prompt + tools file | `llmcmd exec "What's the weather?" -t tools.json` |
+|  | Append timing stats to a CSV | `llmcmd exec "Explain recursion" -T timings.csv` |
+| `llmcmd analyze` | Send a timings CSV to a model for analysis (default prompt) | `llmcmd analyze timings.csv` |
+|  | Custom analysis prompt | `llmcmd analyze timings.csv "Summarize speed."` |
+|  | Use a different model | `llmcmd analyze timings.csv --model llama-3.3-70b` |
+|  | Use a different provider | `llmcmd analyze timings.csv --provider ollama` |
+|  | Combine provider, model, and output file | `llmcmd analyze timings.csv --provider openai --model gpt-4o -o report.md` |
+|  | Write the analysis to a file | `llmcmd analyze timings.csv -o report.md` |
+| `llmcmd provider add` | Add (or update) a provider; `p` is an alias for `provider` | `llmcmd provider add openai https://api.openai.com/v1 --token sk-... --default` |
+|  | Aliased form | `llmcmd p add openai https://api.openai.com/v1 --token sk-... --default` |
+| `llmcmd provider list` | List all registered providers; `ls` is an alias | `llmcmd provider list` |
+|  | Aliased form | `llmcmd p ls` |
+| `llmcmd provider validate` | Validate a stored provider by calling its `/models` endpoint | `llmcmd provider validate openai` |
+| `llmcmd provider remove` | Remove a provider; `rm` is an alias | `llmcmd provider remove openai` |
+|  | Aliased form | `llmcmd p rm openai` |
+| `llmcmd models list` | List models for the default provider; `ls` and `m` are aliases | `llmcmd models list` |
+|  | List models for a specific provider | `llmcmd models list openai` |
+|  | Aliased form | `llmcmd m list` |
+| `llmcmd models default` | Validate and pin a provider's default model | `llmcmd models default gpt-4o` |
 
 ## Configuration
 
-The config lives at `~/.config/ai-commander/config.json` (mode `0600`) and is created automatically. While the config file is set with
+The config lives at `~/.config/llm-commander/config.json` (mode `0600`) and is created automatically. While the config file is set with
 
 `0600` permissions, you may wish to load an `api_token` from `env`. See the next section on ***Environment Variable Values***.
 
@@ -124,7 +124,7 @@ The replacement works at any depth in the config. Only exact `{env:VAR}` values 
 The same syntax works on the command line for `provider add --token` (`-t`):
 
 ```bash
-aicmd p add openai https://api.openai.com/v1 -t {env:OPENAI_API_KEY}
+llmcmd p add openai https://api.openai.com/v1 -t {env:OPENAI_API_KEY}
 ```
 
 The reference is stored as-is in the config, so the actual token value is never persisted. The resolved value is used only for the endpoint validation that happens before anything is saved, and the variable must be set in the environment for the command to succeed. A plain (non-`{env:...}`) token is stored as-is, as before.
@@ -137,7 +137,7 @@ The endpoint URL is normalized from the stored base URL: a root URL becomes `/v1
 
 `models default <model>` validates that the model exists in a provider's `/models` list (default provider unless `--provider` is given) and pins it as that provider's `default_model`. `provider add` also accepts `--model` to do the same. `provider list` shows each provider's default model; `models list` marks the default model with `*`.
 
-`exec` POSTs a streaming chat-completions payload (`model`, a user message containing the prompt, and `"stream": true`) to the OpenAI-compatible `/chat/completions` endpoint. It shows a spinner until the first chunk arrives, then streams reply content as SSE chunks are received. After completion it prints an execution stats table with total time, tokens/sec, completion tokens (from `usage` when provided, otherwise estimated from character count), prompt/total tokens when available, and chunk count. `--provider` defaults to `default_provider`; `--model` defaults to the resolved provider's `default_model`. `--provider` has shell autocompletion for configured provider names; `--model` autocompletes model IDs from the selected provider (or the default provider). Enable shell completion with `aicmd --install-completion`.
+`exec` POSTs a streaming chat-completions payload (`model`, a user message containing the prompt, and `"stream": true`) to the OpenAI-compatible `/chat/completions` endpoint. It shows a spinner until the first chunk arrives, then streams reply content as SSE chunks are received. After completion it prints an execution stats table with total time, tokens/sec, completion tokens (from `usage` when provided, otherwise estimated from character count), prompt/total tokens when available, and chunk count. `--provider` defaults to `default_provider`; `--model` defaults to the resolved provider's `default_model`. `--provider` has shell autocompletion for configured provider names; `--model` autocompletes model IDs from the selected provider (or the default provider). Enable shell completion with `llmcmd --install-completion`.
 
 ## Running Prompts & Tools
 
@@ -209,13 +209,13 @@ Pass `--timings` (`-T`) a file path to append the run's timing and token stats i
 **Timing a Simple Prompt:**
 
 ```bash
-aicmd exec "Explain recursion" -T timings.csv
+llmcmd exec "Explain recursion" -T timings.csv
 ```
 
 **Timing a File Prompt with Tools:**
 
 ```bash
-aicmd exec -f ./samples/call_weather_tool.json -T ./samples/agent_tools.json -T timings.csv
+llmcmd exec -f ./samples/call_weather_tool.json -T ./samples/agent_tools.json -T timings.csv
 ```
 
 Columns: `provider, model, Total Time, Tokens per Second, Completion Tokens, Prompt Tokens, Total Tokens, Chunks, Prompt`. The `Prompt` column holds the first 100 characters of the prompt used. Prompt/total token fields are left blank when the provider doesn't report usage; completion tokens are estimated from output length when not provided.
@@ -225,10 +225,10 @@ Columns: `provider, model, Total Time, Tokens per Second, Completion Tokens, Pro
 The `analyze` command sends a timings CSV to a model for analysis. Pass the CSV file path (required) and, optionally, a custom analysis prompt. If no prompt is given, a default prompt is used that asks the model to perform a basic analysis and provide insights and recommendations. `--provider` and `--model` work the same as with `exec`.
 
 ```bash
-aicmd analyze timings.csv                  # default analysis prompt
-aicmd analyze timings.csv "Is latency OK?" # custom analysis prompt
-aicmd analyze timings.csv -p openai -m gpt-4o
-aicmd analyze timings.csv -o report.md     # write the analysis to report.md
+llmcmd analyze timings.csv                  # default analysis prompt
+llmcmd analyze timings.csv "Is latency OK?" # custom analysis prompt
+llmcmd analyze timings.csv -p openai -m gpt-4o
+llmcmd analyze timings.csv -o report.md     # write the analysis to report.md
 ```
 
 The command appends the CSV contents to the analysis prompt and streams the model's reply back to the terminal.
@@ -248,41 +248,41 @@ The `samples/` directory contains ready-to-use prompt specs that exercise differ
 **Basic prompt** — a plain prompt with no system message or extra parameters.
 
 ```bash
-aicmd exec -f samples/explain_recursion.json
+llmcmd exec -f samples/explain_recursion.json
 ```
 
 **System + prompt** — a system message shapes the model's tone and output format.
 
 ```bash
-aicmd exec -f samples/summarize.json       # terse two-sentence summary
-aicmd exec -f samples/code_review.json     # terse code review
-aicmd exec -f samples/travel_planner.json  # travel recommendations
+llmcmd exec -f samples/summarize.json       # terse two-sentence summary
+llmcmd exec -f samples/code_review.json     # terse code review
+llmcmd exec -f samples/travel_planner.json  # travel recommendations
 ```
 
 **Multi-turn messages** — a `messages` array passes a short conversation; the last user message is the prompt. Useful for testing follow-up behavior.
 
 ```bash
-aicmd exec -f samples/multi_turn.json
+llmcmd exec -f samples/multi_turn.json
 ```
 
 **Tool calls** — pair a prompt spec with a tools file via `--tools` (`-t`). The model returns a `tool_calls` payload, which is shown in a "Tool calls requested" panel. The CLI does not execute the tools.
 
 ```bash
-aicmd exec -f samples/call_weather_tool.json    -t samples/agent_tools.json
-aicmd exec -f samples/call_web_search_tool.json -t samples/agent_tools.json
-aicmd exec -f samples/call_python_tool.json     -t samples/agent_tools.json
+llmcmd exec -f samples/call_weather_tool.json    -t samples/agent_tools.json
+llmcmd exec -f samples/call_web_search_tool.json -t samples/agent_tools.json
+llmcmd exec -f samples/call_python_tool.json     -t samples/agent_tools.json
 ```
 
 **Extra parameters** — pass-through fields like `temperature` and `max_tokens` are sent in the request as-is.
 
 ```bash
-aicmd exec -f samples/low_temperature.json
+llmcmd exec -f samples/low_temperature.json
 ```
 
 **Inline prompt with tools** — you can combine a positional prompt argument with `--tools` for a quick one-off:
 
 ```bash
-aicmd exec "What's the weather in Tokyo?" -t samples/agent_tools.json
+llmcmd exec "What's the weather in Tokyo?" -t samples/agent_tools.json
 ```
 
 Each run prints the streamed reply (if any), the tool calls the model requested (if any), and an execution stats table with total time, tokens/sec, completion tokens, prompt/total tokens when available, and chunk count.
@@ -291,7 +291,7 @@ Each run prints the streamed reply (if any), the tool calls the model requested 
 
 The CLI is split into two layers that communicate in one direction:
 
-- **CLI layer** — the `aicmd` entry point builds a root Typer app and registers command groups (`exec`, `config`, `providers`, `models`) on it. Each command group is a Typer sub-app defined in its own module; commands parse arguments, call into the service layer, and render output with Rich. Shell autocompletion for provider and model names is provided by a small shared helper module in the same layer.
+- **CLI layer** — the `llmcmd` entry point builds a root Typer app and registers command groups (`exec`, `config`, `providers`, `models`) on it. Each command group is a Typer sub-app defined in its own module; commands parse arguments, call into the service layer, and render output with Rich. Shell autocompletion for provider and model names is provided by a small shared helper module in the same layer.
 - **Service layer** — pure functions, no CLI or HTTP output. Config loading/saving and provider/model lookup logic (defaults, add/remove, resolution) live here, along with the OpenAI-compatible endpoint client that builds request URLs and calls `/models`.
 
 Commands never talk to each other; they all go through the service layer, which keeps the logic testable in isolation. A typical flow: `exec` resolves the requested provider and model (falling back to the defaults from config), the endpoint client POSTs the streaming chat-completions payload, and the command streams the reply back to the terminal while collecting token stats.
@@ -302,6 +302,6 @@ For a local development setup, install editable into the project environment (se
 
 ```bash
 ./install.sh --dev
-uv run aicmd     # run the CLI from the repo root
+uv run llmcmd     # run the CLI from the repo root
 uv add <package> # add a dependency
 ```

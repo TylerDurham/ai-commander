@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from ai_commander.cli.analyze_cmds import (
+from llm_commander.cli.analyze_cmds import (
     DEFAULT_ANALYZE_PROMPT,
     _build_analyze_prompt,
     _resolve_output_path,

@@ -1,7 +1,7 @@
 [project]
-name = "ai-commander"
+name = "llm-commander"
 version = "0.1.0"
-description = "AI Commander CLI"
+description = "LLM Commander CLI"
 readme = "README.md"
 authors = [
     { name = "Tyler Durham", email = "2191002+TylerDurham@users.noreply.github.com" }
@@ -17,7 +17,7 @@ dev = [
 ]
 
 [project.scripts]
-aicmd = "ai_commander:main"
+llmcmd = "llm_commander:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]

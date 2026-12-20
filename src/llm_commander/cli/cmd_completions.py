@@ -2,9 +2,9 @@
 
 import typer
 
-from ai_commander.config import load_config
-from ai_commander.service.client import fetch_provider_models
-from ai_commander.service.providers import get_providers, resolve_provider
+from llm_commander.config import load_config
+from llm_commander.service.client import fetch_provider_models
+from llm_commander.service.providers import get_providers, resolve_provider
 
 
 def complete_provider(incomplete: str) -> list[tuple[str, str]]:

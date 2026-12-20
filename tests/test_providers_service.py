@@ -1,6 +1,6 @@
 """Unit tests for the provider config service."""
 
-from ai_commander.service.providers import (
+from llm_commander.service.providers import (
     add_provider,
     get_default_provider,
     get_providers,
@@ -11,7 +11,7 @@ from ai_commander.service.providers import (
     set_provider_default_model,
     validate_provider_fields,
 )
-from ai_commander.service.models import get_provider_default_model
+from llm_commander.service.models import get_provider_default_model
 
 import pytest
 

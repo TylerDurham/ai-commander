@@ -6,16 +6,16 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from ai_commander.cli.cmd_completions import complete_provider
-from ai_commander.cli.errors import fail, fail_on_value_error
-from ai_commander.config import (
+from llm_commander.cli.cmd_completions import complete_provider
+from llm_commander.cli.errors import fail, fail_on_value_error
+from llm_commander.config import (
     CONFIG_FILE,
     load_config_or_exit,
     resolve_env_value,
     save_config,
 )
-from ai_commander.service.client import fetch_provider_models, validate_provider_endpoint
-from ai_commander.service.providers import (
+from llm_commander.service.client import fetch_provider_models, validate_provider_endpoint
+from llm_commander.service.providers import (
     add_provider,
     get_default_provider,
     get_providers,

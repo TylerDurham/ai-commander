@@ -1,6 +1,6 @@
 """Unit tests for the provider default model service."""
 
-from ai_commander.service.models import get_provider_default_model
+from llm_commander.service.models import get_provider_default_model
 
 import pytest
 

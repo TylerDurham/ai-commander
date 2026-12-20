@@ -1,6 +1,6 @@
 """Tests for tool-call parsing in the exec command."""
 
-from ai_commander.cli.exec_cmds import (
+from llm_commander.cli.exec_cmds import (
     ParsedToolCall,
     StreamStats,
     _accumulate_tool_call_deltas,

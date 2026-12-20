@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from ai_commander.cli.exec_cmds import _resolve_prompts
+from llm_commander.cli.exec_cmds import _resolve_prompts
 
 import pytest
 

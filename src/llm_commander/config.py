@@ -1,4 +1,4 @@
-"""Config file storage for AI Commander."""
+"""Config file storage for LLM Commander."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Any
 
 import typer
 
-CONFIG_DIR = Path.home() / ".config" / "ai-commander"
+CONFIG_DIR = Path.home() / ".config" / "llm-commander"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 CONFIG_MODE = 0o600
 DEFAULT_CONFIG = {"providers": [], "default_provider": None}

@@ -5,11 +5,11 @@ from typing import Annotated
 
 import typer
 
-from ai_commander.cli.cmd_completions import complete_model, complete_provider
-from ai_commander.cli.errors import fail, fail_on_value_error
-from ai_commander.cli.exec_cmds import _stream_reply
-from ai_commander.config import load_config_or_exit
-from ai_commander.service.providers import resolve_model, resolve_provider
+from llm_commander.cli.cmd_completions import complete_model, complete_provider
+from llm_commander.cli.errors import fail, fail_on_value_error
+from llm_commander.cli.exec_cmds import _stream_reply
+from llm_commander.config import load_config_or_exit
+from llm_commander.service.providers import resolve_model, resolve_provider
 
 DEFAULT_ANALYZE_PROMPT = (
     "You are an AI performance analyst. Below is a CSV log of execution timings "

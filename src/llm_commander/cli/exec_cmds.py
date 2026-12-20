@@ -15,18 +15,18 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from ai_commander.cli.cmd_completions import complete_model, complete_provider
-from ai_commander.cli.errors import fail, fail_on_value_error
-from ai_commander.config import load_config_or_exit
-from ai_commander.service.client import chat_completions_endpoint
-from ai_commander.service.prompts import (
+from llm_commander.cli.cmd_completions import complete_model, complete_provider
+from llm_commander.cli.errors import fail, fail_on_value_error
+from llm_commander.config import load_config_or_exit
+from llm_commander.service.client import chat_completions_endpoint
+from llm_commander.service.prompts import (
     extract_extra_params,
     extract_system_prompt,
     extract_user_prompt,
     load_prompt_file,
     load_tools_file,
 )
-from ai_commander.service.providers import resolve_model, resolve_provider
+from llm_commander.service.providers import resolve_model, resolve_provider
 
 EXEC_TIMEOUT_SECONDS = 30
 

@@ -2,7 +2,7 @@
 
 import csv
 
-from ai_commander.cli.exec_cmds import StreamStats, append_timing_csv
+from llm_commander.cli.exec_cmds import StreamStats, append_timing_csv
 
 HEADER = [
     "provider",

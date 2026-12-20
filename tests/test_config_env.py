@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-import ai_commander.config as config_module
-from ai_commander.config import _resolve_env_values, load_config, resolve_env_value
+import llm_commander.config as config_module
+from llm_commander.config import _resolve_env_values, load_config, resolve_env_value
 
 
 def write_config(tmp_path, monkeypatch, data):

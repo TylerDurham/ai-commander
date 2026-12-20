@@ -5,7 +5,7 @@ import json
 import urllib.error
 import urllib.request
 
-from ai_commander.service import client
+from llm_commander.service import client
 
 import pytest
 
