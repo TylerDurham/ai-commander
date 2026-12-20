@@ -38,6 +38,9 @@ Or, for local development, install editable into the project environment (run th
 |  | Append timing stats to a CSV | `aicmd exec "Explain recursion" -T timings.csv` |
 | `aicmd analyze` | Send a timings CSV to a model for analysis (default prompt) | `aicmd analyze timings.csv` |
 |  | Custom analysis prompt | `aicmd analyze timings.csv "Summarize speed."` |
+|  | Use a different model | `aicmd analyze timings.csv --model llama-3.3-70b` |
+|  | Use a different provider | `aicmd analyze timings.csv --provider ollama` |
+|  | Combine provider, model, and output file | `aicmd analyze timings.csv --provider openai --model gpt-4o -o report.md` |
 |  | Write the analysis to a file | `aicmd analyze timings.csv -o report.md` |
 | `aicmd provider add` | Add (or update) a provider; `p` is an alias for `provider` | `aicmd provider add openai https://api.openai.com/v1 --token sk-... --default` |
 |  | Aliased form | `aicmd p add openai https://api.openai.com/v1 --token sk-... --default` |
