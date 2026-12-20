@@ -2,6 +2,8 @@
 
 Python CLI for hitting OpenAI-compatible endpoints for testing, built with [uv](https://docs.astral.sh/uv/) for project and package management and [Typer](https://typer.tiangolo.com/) for command-line interfaces.
 
+I wrote this tool when I started exploring running models locally, and found myself running `curl` so many times, I figured I'd make it a little easier. It got me familiar with the [Open AI API Specification](https://developers.openai.com/api/reference/overview/) and I learned a lot about the models I run in my local AI lab.
+
 ## Usage
 
 ```bash
