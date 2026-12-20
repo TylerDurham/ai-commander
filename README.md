@@ -36,7 +36,8 @@ The config lives at `~/.config/ai-commander/config.json` (mode `0600`) and is cr
     {
       "name": "openai",
       "url": "https://api.openai.com/v1",
-      "api_token": "sk-..."
+      "api_token": "sk-...",
+      "default_model": "gpt-4o"
     }
   ]
 }
@@ -50,9 +51,9 @@ The endpoint URL is normalized from the stored base URL: a root URL becomes `/v1
 
 `provider add --default` (or an update with `--default`) pins that provider as `default_provider`. `provider list` marks it with `*`. Removing the default provider clears `default_provider`. `models list` with no argument uses the default provider; otherwise pass a provider name.
 
-`models default <model>` validates that the model exists in a provider's `/models` list (default provider unless `--provider` is given) and pins it as `default_model`. `models list` marks the default model with `*`.
+Each provider can carry its own `default_model`. `models default <model>` validates that the model exists in a provider's `/models` list (default provider unless `--provider` is given) and pins it as that provider's `default_model`. `provider add` also accepts `--model` to do the same. `provider list` shows each provider's default model; `models list` marks the effective default model with `*`.
 
-`exec` POSTs a streaming chat-completions payload (`model`, a user message containing the prompt, and `"stream": true`) to the OpenAI-compatible `/chat/completions` endpoint. It shows a spinner until the first chunk arrives, then streams reply content as SSE chunks are received. After completion it prints an execution stats table with total time, tokens/sec, completion tokens (from `usage` when provided, otherwise estimated from character count), prompt/total tokens when available, and chunk count. `--provider` defaults to `default_provider`; `--model` defaults to `default_model`. `--provider` has shell autocompletion for configured provider names; `--model` autocompletes model IDs from the selected provider (or the default provider). Enable shell completion with `aicmd --install-completion`.
+`exec` POSTs a streaming chat-completions payload (`model`, a user message containing the prompt, and `"stream": true`) to the OpenAI-compatible `/chat/completions` endpoint. It shows a spinner until the first chunk arrives, then streams reply content as SSE chunks are received. After completion it prints an execution stats table with total time, tokens/sec, completion tokens (from `usage` when provided, otherwise estimated from character count), prompt/total tokens when available, and chunk count. `--provider` defaults to `default_provider`; `--model` defaults to the resolved provider's `default_model`, falling back to the global `default_model`. `--provider` has shell autocompletion for configured provider names; `--model` autocompletes model IDs from the selected provider (or the default provider). Enable shell completion with `aicmd --install-completion`.
 
 ## How It Works
 
