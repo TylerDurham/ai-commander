@@ -1,8 +1,3 @@
----
-date-created: 2026-12-20T12:49:09
-date-modified: 2026-12-20T12:59:30
----
-
 # AI Commander
 
 Python CLI for hitting OpenAI-compatible endpoints for testing, built with [uv](https://docs.astral.sh/uv/) for project and package management and [Typer](https://typer.tiangolo.com/) for command-line interfaces.
