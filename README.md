@@ -7,6 +7,22 @@ familiar with the [Open AI API Specification](https://developers.openai.com/api/
 
 This tool was built using `Qwen3.8-27B-UD-Q4_K_M` paired with `Qwen3.8-27B-DFlash2` running on the [oMLX](https://omlx.ai/) inference engine on Apple Silicon. A secondary parameter of this project was to test local AI coding tools and troubleshooting, and the objective was simple: *Don't use Claude Code*. With the model above, the objective was met. Rather than purely "vive-coding", I fed reasonable tasks into the agent (my harness was [OpenCode](https://opencode.ai/)), and the models performed ***exceptionally*** well.
 
+## Installation
+
+Install the `aicmd` command into `~/.local/bin` (so it's directly on your PATH) and set up shell completion:
+
+```bash
+./install.sh
+```
+
+Or, for local development, install editable into the project environment (run the CLI with `uv run aicmd` from the repo root):
+
+```bash
+./install.sh --dev
+```
+
+`install.sh` installs [uv](https://docs.astral.sh/uv/) automatically if it's not already present.
+
 ## Usage
 
 ```bash
@@ -183,8 +199,10 @@ Commands never talk to each other; they all go through the service layer, which 
 
 ## Development
 
+For a local development setup, install editable into the project environment (see [Installation](#installation)):
+
 ```bash
-uv sync          # install dependencies
+./install.sh --dev
+uv run aicmd     # run the CLI from the repo root
 uv add <package> # add a dependency
-uv run aicmd
 ```
