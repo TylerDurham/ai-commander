@@ -1,22 +1,15 @@
-"""Default model config logic."""
+"""Default model config logic (per-provider)."""
 
 from __future__ import annotations
 
 from typing import Any
 
 
-def get_default_model(config: dict[str, Any]) -> str | None:
-    """Return the configured default model name, if any."""
-    value = config.get("default_model")
-    if value is None or value == "":
+def get_provider_default_model(provider: dict[str, Any]) -> str | None:
+    """Return a provider's default model, if set."""
+    model = provider.get("default_model")
+    if model is None or model == "":
         return None
-    if not isinstance(value, str):
-        raise ValueError("Config 'default_model' must be a string or null")
-    return value
-
-
-def set_default_model(config: dict[str, Any], model: str) -> None:
-    """Set the default model name."""
-    if not model.strip():
-        raise ValueError("Model name must not be empty")
-    config["default_model"] = model
+    if not isinstance(model, str):
+        raise ValueError("Provider 'default_model' must be a string or null")
+    return model

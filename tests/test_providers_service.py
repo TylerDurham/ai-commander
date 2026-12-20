@@ -1,10 +1,8 @@
 """Unit tests for the provider config service."""
 
-from ai_commander.service.models import set_default_model
 from ai_commander.service.providers import (
     add_provider,
     get_default_provider,
-    get_provider_default_model,
     get_providers,
     remove_provider,
     resolve_model,
@@ -13,12 +11,13 @@ from ai_commander.service.providers import (
     set_provider_default_model,
     validate_provider_fields,
 )
+from ai_commander.service.models import get_provider_default_model
 
 import pytest
 
 
 def make_config(providers=None, **root):
-    config = {"providers": providers or [], "default_provider": None, "default_model": None}
+    config = {"providers": providers or [], "default_provider": None}
     config.update(root)
     return config
 
@@ -117,12 +116,12 @@ class TestSetProviderDefaultModel:
     def test_sets_default_model(self):
         config = make_config(providers=[make_provider()])
         set_provider_default_model(config, "p1", "m1")
-        assert get_provider_default_model(config, get_providers(config)[0]) == "m1"
+        assert get_provider_default_model(get_providers(config)[0]) == "m1"
 
     def test_clears_default_model_with_none(self):
         config = make_config(providers=[make_provider(default_model="m1")])
         set_provider_default_model(config, "p1", None)
-        assert get_provider_default_model(config, get_providers(config)[0]) is None
+        assert get_provider_default_model(get_providers(config)[0]) is None
 
     def test_rejects_unknown_provider(self):
         config = make_config()
@@ -137,19 +136,17 @@ class TestSetProviderDefaultModel:
 
 class TestGetProviderDefaultModel:
     def test_returns_none_for_unset_model(self):
-        assert get_provider_default_model(make_config(), make_provider()) is None
+        assert get_provider_default_model(make_provider()) is None
 
     def test_returns_none_for_empty_string(self):
-        assert (
-            get_provider_default_model(make_config(), make_provider(default_model="")) is None
-        )
+        assert get_provider_default_model(make_provider(default_model="")) is None
 
     def test_returns_configured_model(self):
-        assert get_provider_default_model(make_config(), make_provider(default_model="m1")) == "m1"
+        assert get_provider_default_model(make_provider(default_model="m1")) == "m1"
 
     def test_rejects_non_string_model(self):
         with pytest.raises(ValueError, match="default_model"):
-            get_provider_default_model(make_config(), make_provider(default_model=42))
+            get_provider_default_model(make_provider(default_model=42))
 
 
 class TestRemoveProvider:
@@ -220,20 +217,14 @@ class TestResolveProvider:
 
 class TestResolveModel:
     def test_explicit_model_wins(self):
-        config = make_config(providers=[make_provider(default_model="m1")], default_model="gm")
-        assert resolve_model(config, get_providers(config)[0], "flag") == "flag"
+        provider = make_provider(default_model="m1")
+        assert resolve_model(provider, "flag") == "flag"
 
-    def test_provider_default_beats_global_default(self):
-        config = make_config(
-            providers=[make_provider(default_model="m1")], default_model="gm"
-        )
-        assert resolve_model(config, get_providers(config)[0]) == "m1"
-
-    def test_falls_back_to_global_default(self):
-        config = make_config(providers=[make_provider()], default_model="gm")
-        assert resolve_model(config, get_providers(config)[0]) == "gm"
+    def test_uses_provider_default_model(self):
+        provider = make_provider(default_model="m1")
+        assert resolve_model(provider) == "m1"
 
     def test_rejects_when_no_model_available(self):
-        config = make_config(providers=[make_provider()])
+        provider = make_provider()
         with pytest.raises(ValueError, match="no default model"):
-            resolve_model(config, get_providers(config)[0])
+            resolve_model(provider)

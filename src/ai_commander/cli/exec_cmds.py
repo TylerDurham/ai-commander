@@ -5,17 +5,26 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Annotated
 
 import typer
 from rich.console import Console
+from rich.panel import Panel
 from rich.table import Table
 
 from ai_commander.cli.cmd_completions import complete_model, complete_provider
-from ai_commander.cli.errors import fail_on_value_error
+from ai_commander.cli.errors import fail, fail_on_value_error
 from ai_commander.config import load_config_or_exit
 from ai_commander.service.client import chat_completions_endpoint
+from ai_commander.service.prompts import (
+    extract_extra_params,
+    extract_system_prompt,
+    extract_user_prompt,
+    load_prompt_file,
+    load_tools_file,
+)
 from ai_commander.service.providers import resolve_model, resolve_provider
 
 EXEC_TIMEOUT_SECONDS = 30
@@ -28,6 +37,7 @@ class StreamStats:
     total_tokens: int | None = None
     chunks: int = 0
     content_chars: int = 0
+    tool_calls: list[ParsedToolCall] = field(default_factory=list)
 
 
 def _update_usage(stats: StreamStats, usage: object) -> None:
@@ -44,17 +54,112 @@ def _update_usage(stats: StreamStats, usage: object) -> None:
         stats.total_tokens = total_tokens
 
 
+@dataclass
+class ParsedToolCall:
+    """A single tool call returned by the model."""
+
+    id: str
+    name: str
+    arguments: str
+
+
+def _accumulate_tool_call_deltas(
+    accum: dict[tuple[int, int], dict], choice_index: int, tool_calls: object
+) -> None:
+    """Fold streaming tool_call deltas into the accumulator.
+
+    OpenAI streams each tool call as a sequence of deltas: the first carries
+    ``id`` and ``function.name``, later ones append ``function.arguments``
+    fragments. We key by (choice index, call index) and concatenate.
+    """
+    if not isinstance(tool_calls, list):
+        return
+    for call_index, tool_call in enumerate(tool_calls):
+        if not isinstance(tool_call, dict):
+            continue
+        key = (choice_index, call_index)
+        entry = accum.setdefault(key, {"id": "", "name": "", "arguments": ""})
+        if isinstance(tool_call.get("id"), str):
+            entry["id"] = tool_call["id"]
+        function = tool_call.get("function")
+        if isinstance(function, dict):
+            name = function.get("name")
+            if isinstance(name, str):
+                entry["name"] += name
+            arguments = function.get("arguments")
+            if isinstance(arguments, str):
+                entry["arguments"] += arguments
+
+
+def _finalize_tool_calls(
+    accum: dict[tuple[int, int], dict], stats: StreamStats
+) -> None:
+    """Move accumulated streaming tool calls into stats.tool_calls."""
+    for (choice_index, _call_index), entry in sorted(accum.items()):
+        if not entry["name"]:
+            continue
+        stats.tool_calls.append(
+            ParsedToolCall(id=entry["id"], name=entry["name"], arguments=entry["arguments"])
+        )
+
+
+def _parse_tool_calls(tool_calls: object, stats: StreamStats) -> None:
+    """Parse a fully-formed (non-streaming) tool_calls list into stats."""
+    if not isinstance(tool_calls, list):
+        return
+    for tool_call in tool_calls:
+        if not isinstance(tool_call, dict):
+            continue
+        function = tool_call.get("function")
+        if not isinstance(function, dict):
+            continue
+        name = function.get("name")
+        if not isinstance(name, str) or not name:
+            continue
+        stats.tool_calls.append(
+            ParsedToolCall(
+                id=tool_call.get("id") or "",
+                name=name,
+                arguments=function.get("arguments") or "",
+            )
+        )
+
+
 def stream_prompt(
-    url: str, api_token: str, model: str, prompt: str, stats: StreamStats
+    url: str,
+    api_token: str,
+    model: str,
+    prompt: str,
+    stats: StreamStats,
+    system_prompt: str | None = None,
+    tools: list[dict] | None = None,
+    extra_params: dict | None = None,
 ) -> Iterator[str]:
-    """POST a streaming chat-completions payload and yield reply content chunks."""
+    """POST a streaming chat-completions payload and yield reply content chunks.
+
+    Returns an iterator of reply content. Tool calls returned by the model are
+    not yielded as content; they are accumulated in ``stats.tool_calls`` and
+    rendered after the reply completes.
+
+    ``extra_params`` is merged into the request payload as-is, allowing
+    provider-specific parameters (temperature, max_tokens, reasoning_effort,
+    etc.) to be set from the prompt spec file.
+    """
     endpoint = chat_completions_endpoint(url)
-    payload = {
+    messages: list[dict[str, str]] = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    messages.append({"role": "user", "content": prompt})
+    payload: dict = {
         "model": model,
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": messages,
         "stream": True,
         "stream_options": {"include_usage": True},
     }
+    if tools:
+        payload["tools"] = tools
+    if extra_params:
+        payload.update(extra_params)
     request = urllib.request.Request(
         endpoint,
         data=json.dumps(payload).encode("utf-8"),
@@ -79,6 +184,8 @@ def stream_prompt(
     except TimeoutError as exc:
         raise ValueError(f"Provider endpoint {endpoint} timed out") from exc
 
+    # Accumulates streaming tool_call deltas keyed by (choice index, call index).
+    tool_call_accum: dict[tuple[int, int], dict] = {}
     with response:
         raw_lines: list[str] = []
         saw_sse = False
@@ -106,16 +213,24 @@ def stream_prompt(
                         )
                     if not choices:
                         continue
-                    delta = choices[0].get("delta") if isinstance(choices[0], dict) else None
-                    content = delta.get("content") if isinstance(delta, dict) else None
-                    if isinstance(content, str) and content:
-                        stats.chunks += 1
-                        stats.content_chars += len(content)
-                        yield content
+                    for choice_index, choice in enumerate(choices):
+                        delta = choice.get("delta") if isinstance(choice, dict) else None
+                        if not isinstance(delta, dict):
+                            continue
+                        content = delta.get("content")
+                        if isinstance(content, str) and content:
+                            stats.chunks += 1
+                            stats.content_chars += len(content)
+                            yield content
+                        _accumulate_tool_call_deltas(
+                            tool_call_accum, choice_index, delta.get("tool_calls")
+                        )
                 elif not saw_sse:
                     raw_lines.append(line)
         except TimeoutError as exc:
             raise ValueError(f"Provider endpoint {endpoint} timed out") from exc
+
+        _finalize_tool_calls(tool_call_accum, stats)
 
         if not saw_sse:
             body = "\n".join(raw_lines)
@@ -132,14 +247,39 @@ def stream_prompt(
 
             _update_usage(stats, response_payload.get("usage"))
             message = choices[0].get("message") if isinstance(choices[0], dict) else None
-            content = message.get("content") if isinstance(message, dict) else None
+            if not isinstance(message, dict):
+                raise ValueError(
+                    f"Provider endpoint {endpoint} choice must contain a 'message' object"
+                )
+            _parse_tool_calls(message.get("tool_calls"), stats)
+            content = message.get("content")
+            if content is None:
+                if not stats.tool_calls:
+                    raise ValueError(
+                        f"Provider endpoint {endpoint} choice message must contain content or tool_calls"
+                    )
+                return
             if not isinstance(content, str):
                 raise ValueError(
-                    f"Provider endpoint {endpoint} choice message must contain string content"
+                    f"Provider endpoint {endpoint} choice message content must be a string"
                 )
             stats.chunks += 1
             stats.content_chars += len(content)
             yield content
+
+
+def display_tool_calls(stats: StreamStats) -> None:
+    """Print the tool calls the model requested, if any."""
+    if not stats.tool_calls:
+        return
+    console = Console()
+    console.line()
+    panel_body = "\n\n".join(
+        f"[bold]{call.name}[/bold]({call.arguments})" for call in stats.tool_calls
+    )
+    console.print(
+        Panel(panel_body, title=f"Tool calls requested ({len(stats.tool_calls)})", expand=False)
+    )
 
 
 def display_stats(stats: StreamStats, elapsed: float) -> None:
@@ -167,8 +307,45 @@ def display_stats(stats: StreamStats, elapsed: float) -> None:
     Console().print(table)
 
 
+def _resolve_prompts(
+    prompt: str | None, file: Path | None, tools_file: Path | None
+) -> tuple[str, str | None, list[dict], dict]:
+    """Resolve prompts, tools, and extra params from a file and/or inline prompt.
+
+    Returns ``(user_prompt, system_prompt, tools, extra_params)``. Raises
+    ValueError with a human-readable message when the inputs are missing or
+    invalid.
+
+    Tools are loaded from ``tools_file`` when provided; otherwise the tools
+    list is empty. Extra params are any prompt-spec keys other than
+    ``prompt``, ``system``, ``messages``, and ``tools`` — they are passed
+    through to the chat-completions request as-is.
+    """
+    tools: list[dict] = []
+    if tools_file is not None:
+        tools = load_tools_file(tools_file)
+
+    if file is not None:
+        spec = load_prompt_file(file)
+        system_prompt = extract_system_prompt(spec)
+        file_prompt = extract_user_prompt(spec)
+        extra_params = extract_extra_params(spec)
+        if prompt is not None:
+            return f"{file_prompt}\n\n{prompt}", system_prompt, tools, extra_params
+        return file_prompt, system_prompt, tools, extra_params
+
+    if prompt is None:
+        raise ValueError(
+            "Provide a prompt argument or a prompt file with --file (-f)"
+        )
+    return prompt, None, tools, {}
+
+
 def exec_command(
-    prompt: Annotated[str, typer.Argument(help="Prompt to send to the model.")],
+    prompt: Annotated[
+        str | None,
+        typer.Argument(help="Prompt to send to the model. Omit when using --file."),
+    ] = None,
     provider: Annotated[
         str | None,
         typer.Option(
@@ -187,12 +364,34 @@ def exec_command(
             autocompletion=complete_model,
         ),
     ] = None,
+    file: Annotated[
+        Path | None,
+        typer.Option(
+            "--file",
+            "-f",
+            help="Path to a JSON prompt spec file (system/prompt). Makes the prompt argument optional.",
+        ),
+    ] = None,
+    tools_file: Annotated[
+        Path | None,
+        typer.Option(
+            "--tools",
+            "-t",
+            help="Path to a JSON file containing a tools list (array of OpenAI function-tool objects).",
+        ),
+    ] = None,
 ) -> None:
     """Execute a prompt against an OpenAI-compatible model and print the reply."""
+    if prompt is None and file is None:
+        fail("Provide a prompt argument or a prompt file with --file (-f)")
+
     config = load_config_or_exit()
     try:
         resolved_provider = resolve_provider(config, provider)
-        model_name = resolve_model(config, resolved_provider, model)
+        model_name = resolve_model(resolved_provider, model)
+        user_prompt, system_prompt, tools, extra_params = _resolve_prompts(
+            prompt, file, tools_file
+        )
     except ValueError as exc:
         fail_on_value_error(exc)
 
@@ -205,7 +404,14 @@ def exec_command(
     start_time = time.perf_counter()
     try:
         for chunk in stream_prompt(
-            resolved_provider["url"], resolved_provider["api_token"], model_name, prompt, stats
+            resolved_provider["url"],
+            resolved_provider["api_token"],
+            model_name,
+            user_prompt,
+            stats,
+            system_prompt=system_prompt,
+            tools=tools or None,
+            extra_params=extra_params or None,
         ):
             if not stopped:
                 status.stop()
@@ -225,6 +431,7 @@ def exec_command(
     elapsed = time.perf_counter() - start_time
     if printed:
         typer.echo()
+    display_tool_calls(stats)
     display_stats(stats, elapsed)
 
 

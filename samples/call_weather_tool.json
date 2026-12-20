@@ -1,0 +1,12 @@
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are an autonomous assistant. You have access to a set of tools. If a tool call is needed to answer the user's request, call the most appropriate tool. If no tool is needed, answer directly in text. "
+    },
+    {
+      "role": "user",
+      "content": "What's the current weather in Tokyo?"
+    }
+  ]
+}
