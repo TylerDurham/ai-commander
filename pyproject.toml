@@ -1,6 +1,6 @@
 [project]
 name = "llm-commander"
-version = "0.1.0"
+version = "0.2.0"
 description = "LLM Commander CLI"
 readme = "README.md"
 authors = [

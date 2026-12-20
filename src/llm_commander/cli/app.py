@@ -10,8 +10,7 @@ from llm_commander.cli.exec_cmds import register as register_exec
 from llm_commander.cli.model_cmds import register as register_models
 from llm_commander.cli.provider_cmds import register as register_provider
 
-__version__ = "0.1.0"
-
+__version__ = "0.2.0"
 app = typer.Typer(
     name="llm-commander",
     help="LLM Commander CLI.",
