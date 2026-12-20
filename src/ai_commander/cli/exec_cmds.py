@@ -13,6 +13,7 @@ from rich.console import Console
 from rich.table import Table
 
 from ai_commander.cli.cmd_completions import complete_model, complete_provider
+from ai_commander.cli.errors import fail_on_value_error
 from ai_commander.config import load_config_or_exit
 from ai_commander.service.client import chat_completions_endpoint
 from ai_commander.service.providers import resolve_model, resolve_provider
@@ -193,8 +194,7 @@ def exec_command(
         resolved_provider = resolve_provider(config, provider)
         model_name = resolve_model(config, resolved_provider, model)
     except ValueError as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+        fail_on_value_error(exc)
 
     console = Console()
     status = console.status("Waiting for model response...", spinner="dots")
@@ -218,8 +218,7 @@ def exec_command(
             stopped = True
         if printed:
             typer.echo()
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+        fail_on_value_error(exc)
     finally:
         if not stopped:
             status.stop()

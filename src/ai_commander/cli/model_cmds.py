@@ -7,6 +7,7 @@ from rich.console import Console
 from rich.table import Table
 
 from ai_commander.cli.cmd_completions import complete_model, complete_provider
+from ai_commander.cli.errors import fail, fail_on_value_error
 from ai_commander.config import CONFIG_FILE, load_config_or_exit, save_config
 from ai_commander.service.client import fetch_provider_models
 from ai_commander.service.models import get_default_model
@@ -51,8 +52,7 @@ def models_command(
     config = load_config_or_exit()
 
     if all and provider_name is not None:
-        typer.echo("Error: --all cannot be combined with a provider argument", err=True)
-        raise typer.Exit(code=1)
+        fail("--all cannot be combined with a provider argument")
 
     default_model = get_default_model(config)
     providers = [resolve_provider(config, provider_name)] if not all else get_providers(config)
@@ -64,8 +64,7 @@ def models_command(
         try:
             model_ids = fetch_provider_models(provider["url"], provider["api_token"])
         except ValueError as exc:
-            typer.echo(f"Error: {exc}", err=True)
-            raise typer.Exit(code=1) from exc
+            fail_on_value_error(exc)
         if not model_ids:
             typer.echo(f"Provider '{provider['name']}' has no models available.")
             continue
@@ -87,27 +86,20 @@ def models_default_command(
     try:
         resolved_provider = resolve_provider(config, provider)
     except ValueError as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+        fail_on_value_error(exc)
 
     try:
         model_ids = fetch_provider_models(resolved_provider["url"], resolved_provider["api_token"])
     except ValueError as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+        fail_on_value_error(exc)
 
     if model not in model_ids:
-        typer.echo(
-            f"Error: model '{model}' is not available from provider '{resolved_provider['name']}'",
-            err=True,
-        )
-        raise typer.Exit(code=1)
+        fail(f"model '{model}' is not available from provider '{resolved_provider['name']}'")
 
     try:
         set_provider_default_model(config, resolved_provider["name"], model)
     except ValueError as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+        fail_on_value_error(exc)
 
     save_config(config)
     typer.echo(f"Set '{model}' as the default model for provider '{resolved_provider['name']}'")

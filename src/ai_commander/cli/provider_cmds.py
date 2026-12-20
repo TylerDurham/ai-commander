@@ -7,6 +7,7 @@ from rich.console import Console
 from rich.table import Table
 
 from ai_commander.cli.cmd_completions import complete_provider
+from ai_commander.cli.errors import fail, fail_on_value_error
 from ai_commander.config import CONFIG_FILE, load_config_or_exit, save_config
 from ai_commander.service.client import fetch_provider_models, validate_provider_endpoint
 from ai_commander.service.providers import (
@@ -55,21 +56,18 @@ def provider_add(
     try:
         updated = add_provider(config, name, url, token, default_model=model)
     except ValueError as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+        fail_on_value_error(exc)
 
     try:
         model_count = validate_provider_endpoint(url, token)
     except ValueError as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+        fail_on_value_error(exc)
 
     if default:
         try:
             set_default_provider(config, name)
         except ValueError as exc:
-            typer.echo(f"Error: {exc}", err=True)
-            raise typer.Exit(code=1) from exc
+            fail_on_value_error(exc)
 
     if model is not None:
         try:
@@ -77,8 +75,7 @@ def provider_add(
             if model not in model_ids:
                 raise ValueError(f"model '{model}' is not available from this provider")
         except ValueError as exc:
-            typer.echo(f"Error: {exc}", err=True)
-            raise typer.Exit(code=1) from exc
+            fail_on_value_error(exc)
 
     save_config(config)
     action = "Updated" if updated else "Added"
@@ -102,8 +99,7 @@ def provider_list(
         providers = get_providers(config)
         default_provider = get_default_provider(config)
     except ValueError as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+        fail_on_value_error(exc)
 
     if not providers:
         typer.echo("No providers configured.")
@@ -128,14 +124,12 @@ def provider_validate(
     try:
         provider = resolve_provider(config, name)
     except ValueError as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+        fail_on_value_error(exc)
 
     try:
         model_count = validate_provider_endpoint(provider["url"], provider["api_token"])
     except ValueError as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+        fail_on_value_error(exc)
 
     typer.echo(f"Provider '{name}' is reachable ({model_count} models available)")
 
@@ -150,12 +144,10 @@ def provider_remove_command(
         was_default = get_default_provider(config) == name
         removed = remove_provider(config, name)
     except ValueError as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(code=1) from exc
+        fail_on_value_error(exc)
 
     if not removed:
-        typer.echo(f"Error: provider '{name}' not found", err=True)
-        raise typer.Exit(code=1)
+        fail(f"provider '{name}' not found")
 
     save_config(config)
     typer.echo(f"Removed provider '{name}' from {CONFIG_FILE}")
