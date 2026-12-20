@@ -1,29 +1,30 @@
 # AI Commander
 
-Python CLI for hitting OpenAI-compatible endpoints for testing.
-
-A Python CLI built with [uv](https://docs.astral.sh/uv/) for project and package management and [Typer](https://typer.tiangolo.com/) for command-line interfaces.
+Python CLI for hitting OpenAI-compatible endpoints for testing, built with [uv](https://docs.astral.sh/uv/) for project and package management and [Typer](https://typer.tiangolo.com/) for command-line interfaces.
 
 ## Usage
 
 ```bash
-uv run aicmd --help
-uv run aicmd --version
-uv run aicmd config show
-uv run aicmd models default gpt-4o                        # validates and pins default model
-uv run aicmd exec "Explain recursion"                        # uses default provider and model
-uv run aicmd exec "Explain recursion" --provider openai --model gpt-4o
-uv run aicmd provider add openai https://api.openai.com/v1 --token sk-... --default
-uv run aicmd p add openai https://api.openai.com/v1 --token sk-... --default  # alias
-uv run aicmd provider list
-uv run aicmd provider validate openai
-uv run aicmd provider remove openai
-uv run aicmd p ls                    # aliases: ls = list, rm = remove
-uv run aicmd p rm openai
-uv run aicmd models list              # lists models for the default provider
-uv run aicmd models ls                # alias for list
-uv run aicmd models list openai       # lists models for a specific provider
-uv run aicmd m list                   # alias for models
+aicmd --help
+aicmd --version
+aicmd config show
+aicmd models default gpt-4o                        # validates and pins default model
+aicmd exec "Explain recursion"                        # uses default provider and model
+aicmd exec "Explain recursion" --provider openai --model gpt-4o
+aicmd exec --file spec.json                            # prompt from a JSON file (prompt arg optional)
+aicmd exec --file spec.json --tools tools.json         # also send tools from a JSON file
+aicmd exec "What's the weather?" -t tools.json         # inline prompt + tools file
+aicmd provider add openai https://api.openai.com/v1 --token sk-... --default
+aicmd p add openai https://api.openai.com/v1 --token sk-... --default  # alias
+aicmd provider list
+aicmd provider validate openai
+aicmd provider remove openai
+aicmd p ls                    # aliases: ls = list, rm = remove
+aicmd p rm openai
+aicmd models list              # lists models for the default provider
+aicmd models ls                # alias for list
+aicmd models list openai       # lists models for a specific provider
+aicmd m list                   # alias for models
 ```
 
 ## Configuration
@@ -33,17 +34,24 @@ The config lives at `~/.config/ai-commander/config.json` (mode `0600`) and is cr
 ```json
 {
   "default_provider": "openai",
-  "default_model": "gpt-4o",
   "providers": [
     {
       "name": "openai",
       "url": "https://api.openai.com/v1",
       "api_token": "sk-...",
       "default_model": "gpt-4o"
+    },
+    {
+      "name": "ollama",
+      "url": "https://ollama.my-domain.com/v1",
+      "api_token": "sk-...",
+      "default_model": "qwen3.5:latest"
     }
   ]
 }
 ```
+
+Each provider carries its own `default_model`, so different providers can default to different models. There is no global default model — the model is always resolved from the selected provider (or passed explicitly with `--model`).
 
 API tokens are stored in plaintext in `config.json`, which is restricted to owner-only permissions. `provider list` masks tokens by default; pass `--show-tokens` to display them. If `--token` is omitted on `provider add`, the token is prompted with hidden input.
 
@@ -53,9 +61,111 @@ The endpoint URL is normalized from the stored base URL: a root URL becomes `/v1
 
 `provider add --default` (or an update with `--default`) pins that provider as `default_provider`. `provider list` marks it with `*`. Removing the default provider clears `default_provider`. `models list` with no argument uses the default provider; otherwise pass a provider name.
 
-Each provider can carry its own `default_model`. `models default <model>` validates that the model exists in a provider's `/models` list (default provider unless `--provider` is given) and pins it as that provider's `default_model`. `provider add` also accepts `--model` to do the same. `provider list` shows each provider's default model; `models list` marks the effective default model with `*`.
+`models default <model>` validates that the model exists in a provider's `/models` list (default provider unless `--provider` is given) and pins it as that provider's `default_model`. `provider add` also accepts `--model` to do the same. `provider list` shows each provider's default model; `models list` marks the default model with `*`.
 
-`exec` POSTs a streaming chat-completions payload (`model`, a user message containing the prompt, and `"stream": true`) to the OpenAI-compatible `/chat/completions` endpoint. It shows a spinner until the first chunk arrives, then streams reply content as SSE chunks are received. After completion it prints an execution stats table with total time, tokens/sec, completion tokens (from `usage` when provided, otherwise estimated from character count), prompt/total tokens when available, and chunk count. `--provider` defaults to `default_provider`; `--model` defaults to the resolved provider's `default_model`, falling back to the global `default_model`. `--provider` has shell autocompletion for configured provider names; `--model` autocompletes model IDs from the selected provider (or the default provider). Enable shell completion with `aicmd --install-completion`.
+`exec` POSTs a streaming chat-completions payload (`model`, a user message containing the prompt, and `"stream": true`) to the OpenAI-compatible `/chat/completions` endpoint. It shows a spinner until the first chunk arrives, then streams reply content as SSE chunks are received. After completion it prints an execution stats table with total time, tokens/sec, completion tokens (from `usage` when provided, otherwise estimated from character count), prompt/total tokens when available, and chunk count. `--provider` defaults to `default_provider`; `--model` defaults to the resolved provider's `default_model`. `--provider` has shell autocompletion for configured provider names; `--model` autocompletes model IDs from the selected provider (or the default provider). Enable shell completion with `aicmd --install-completion`.
+
+### Prompt Files
+
+`exec` can take its prompt from a JSON file via `--file` (`-f`). When `--file` is given, the positional prompt argument is optional (though you can still pass both — the inline prompt is appended to the file's prompt). The file is a JSON object with:
+
+- `prompt` (string) — the user message, and
+- optionally `system` (string) — a system prompt sent ahead of the user message.
+
+```json
+{
+  "system": "You are a terse code reviewer.",
+  "prompt": "Review this function for bugs."
+}
+```
+
+As an alternative to `prompt`, the file may instead contain a `messages` array (the last `user` message is used as the prompt), which is handy when you want to pass a short multi-turn context.
+
+### Tool Files
+
+Pass a standalone tools file via `--tools` (`-t`). The file is a JSON array of OpenAI function-tool objects. The tools are sent in the chat-completions request and, if the model responds with a `tool_calls` payload, the requested tool calls are shown in a "Tool calls requested" panel after the reply.
+
+```json
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "get_weather",
+      "description": "Get the current weather for a location.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "location": { "type": "string" }
+        },
+        "required": ["location"]
+      }
+    }
+  }
+]
+```
+
+The tools file is independent of the prompt spec, so you can reuse the same tools file across different prompts. This only *requests* tool calls; the CLI does not execute them. See `samples/agent_tools.json` for a multi-tool example.
+
+### Extra Request Parameters
+
+Any prompt-spec key other than `prompt`, `system`, `messages`, and `tools` is passed through to the chat-completions request as-is. This lets you set standard parameters like `temperature`, `max_tokens`, `top_p`, `seed`, or provider-specific ones like `reasoning_effort` without code changes:
+
+```json
+{
+  "system": "You are a helpful travel planner.",
+  "prompt": "Suggest a one-day itinerary for visiting Lisbon in autumn.",
+  "temperature": 0.1,
+  "max_tokens": 512
+}
+```
+
+If the provider doesn't recognize a parameter, it will return an error, which is surfaced in the CLI output. See `samples/low_temperature.json` for an example.
+
+## Sample Prompts You Can Use
+
+The `samples/` directory contains ready-to-use prompt specs that exercise different `exec` features. Use them as starting points or as a quick smoke test against a provider.
+
+**Basic prompt** — a plain prompt with no system message or extra parameters.
+
+```bash
+aicmd exec -f samples/explain_recursion.json
+```
+
+**System + prompt** — a system message shapes the model's tone and output format.
+
+```bash
+aicmd exec -f samples/summarize.json       # terse two-sentence summary
+aicmd exec -f samples/code_review.json     # terse code review
+aicmd exec -f samples/travel_planner.json  # travel recommendations
+```
+
+**Multi-turn messages** — a `messages` array passes a short conversation; the last user message is the prompt. Useful for testing follow-up behavior.
+
+```bash
+aicmd exec -f samples/multi_turn.json
+```
+
+**Tool calls** — pair a prompt spec with a tools file via `--tools` (`-t`). The model returns a `tool_calls` payload, which is shown in a "Tool calls requested" panel. The CLI does not execute the tools.
+
+```bash
+aicmd exec -f samples/call_weather_tool.json    -t samples/agent_tools.json
+aicmd exec -f samples/call_web_search_tool.json -t samples/agent_tools.json
+aicmd exec -f samples/call_python_tool.json     -t samples/agent_tools.json
+```
+
+**Extra parameters** — pass-through fields like `temperature` and `max_tokens` are sent in the request as-is.
+
+```bash
+aicmd exec -f samples/low_temperature.json
+```
+
+**Inline prompt with tools** — you can combine a positional prompt argument with `--tools` for a quick one-off:
+
+```bash
+aicmd exec "What's the weather in Tokyo?" -t samples/agent_tools.json
+```
+
+Each run prints the streamed reply (if any), the tool calls the model requested (if any), and an execution stats table with total time, tokens/sec, completion tokens, prompt/total tokens when available, and chunk count.
 
 ## How It Works
 

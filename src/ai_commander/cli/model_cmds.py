@@ -10,7 +10,6 @@ from ai_commander.cli.cmd_completions import complete_model, complete_provider
 from ai_commander.cli.errors import fail, fail_on_value_error
 from ai_commander.config import CONFIG_FILE, load_config_or_exit, save_config
 from ai_commander.service.client import fetch_provider_models
-from ai_commander.service.models import get_default_model
 from ai_commander.service.providers import (
     get_providers,
     resolve_provider,
@@ -24,10 +23,10 @@ models_app = typer.Typer(
 
 
 def _render_model_table(
-    provider: dict[str, str | None], model_ids: list[str], global_default: str | None
+    provider: dict[str, str | None], model_ids: list[str]
 ) -> None:
-    """Print a table of a provider's models, marking the effective default model."""
-    effective_default = provider.get("default_model") or global_default
+    """Print a table of a provider's models, marking the default model."""
+    effective_default = provider.get("default_model")
     table = Table(title=f"{provider['name']} models ({len(model_ids)})")
     table.add_column("Model")
     table.add_column("Default")
@@ -54,7 +53,6 @@ def models_command(
     if all and provider_name is not None:
         fail("--all cannot be combined with a provider argument")
 
-    default_model = get_default_model(config)
     providers = [resolve_provider(config, provider_name)] if not all else get_providers(config)
 
     console = Console()
@@ -68,7 +66,7 @@ def models_command(
         if not model_ids:
             typer.echo(f"Provider '{provider['name']}' has no models available.")
             continue
-        _render_model_table(provider, model_ids, default_model)
+        _render_model_table(provider, model_ids)
 
 
 @models_app.command("default")

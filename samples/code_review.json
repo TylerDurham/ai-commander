@@ -1,0 +1,4 @@
+{
+  "system": "You are a terse code reviewer. Point out bugs and edge cases only. No praise, no filler.",
+  "prompt": "Review this function for bugs and edge cases:\n\ndef divide(a, b):\n    return a / b\n"
+}

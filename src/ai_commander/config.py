@@ -12,7 +12,7 @@ import typer
 CONFIG_DIR = Path.home() / ".config" / "ai-commander"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 CONFIG_MODE = 0o600
-DEFAULT_CONFIG = {"providers": [], "default_provider": None, "default_model": None}
+DEFAULT_CONFIG = {"providers": [], "default_provider": None}
 
 
 def load_config() -> dict[str, Any]:

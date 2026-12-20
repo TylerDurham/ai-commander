@@ -1,0 +1,8 @@
+{
+  "messages": [
+    {"role": "system", "content": "You are a patient math tutor. Show your work step by step."},
+    {"role": "user", "content": "How do I solve 2x + 5 = 13?"},
+    {"role": "assistant", "content": "Let's solve it step by step. First, subtract 5 from both sides: 2x = 8."},
+    {"role": "user", "content": "Then what? What's the final value of x?"}
+  ]
+}

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import urlparse
 
-from ai_commander.service.models import get_default_model
+from ai_commander.service.models import get_provider_default_model
 
 
 def get_providers(config: dict[str, Any]) -> list[dict[str, str]]:
@@ -89,16 +89,6 @@ def set_provider_default_model(
     config["providers"] = providers
 
 
-def get_provider_default_model(config: dict[str, Any], provider: dict[str, str | None]) -> str | None:
-    """Return the provider's default model, if set."""
-    model = provider.get("default_model")
-    if model is None or model == "":
-        return None
-    if not isinstance(model, str):
-        raise ValueError("Provider 'default_model' must be a string or null")
-    return model
-
-
 def remove_provider(config: dict[str, Any], name: str) -> bool:
     """Remove a provider by name. Returns True if it was removed."""
     providers = get_providers(config)
@@ -141,19 +131,13 @@ def resolve_provider(config: dict[str, Any], name: str | None = None) -> dict[st
     return provider
 
 
-def resolve_model(
-    config: dict[str, Any], provider: dict[str, str | None], model: str | None = None
-) -> str:
-    """Resolve the model to use: explicit model, then the provider's default model,
-    then the global default model."""
+def resolve_model(provider: dict[str, str | None], model: str | None = None) -> str:
+    """Resolve the model to use: explicit model, then the provider's default model."""
     if model:
         return model
-    provider_model = get_provider_default_model(config, provider)
+    provider_model = get_provider_default_model(provider)
     if provider_model is not None:
         return provider_model
-    global_model = get_default_model(config)
-    if global_model is not None:
-        return global_model
     raise ValueError(
-        "No model specified and no default model is set for this provider or globally"
+        "No model specified and no default model is set for this provider"
     )
