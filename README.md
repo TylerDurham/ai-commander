@@ -35,6 +35,10 @@ aicmd exec "Explain recursion" --provider openai --model gpt-4o
 aicmd exec --file spec.json                            # prompt from a JSON file (prompt arg optional)
 aicmd exec --file spec.json --tools tools.json         # also send tools from a JSON file
 aicmd exec "What's the weather?" -t tools.json         # inline prompt + tools file
+aicmd exec "Explain recursion" -T timings.csv          # append timing stats to a CSV
+aicmd analyze timings.csv                    # send the CSV to a model for analysis (default prompt)
+aicmd analyze timings.csv "Summarize speed." # custom analysis prompt
+aicmd analyze timings.csv -o report.md       # write the analysis to report.md
 aicmd provider add openai https://api.openai.com/v1 --token sk-... --default
 aicmd p add openai https://api.openai.com/v1 --token sk-... --default  # alias
 aicmd provider list
@@ -141,6 +145,31 @@ Any prompt-spec key other than `prompt`, `system`, `messages`, and `tools` is pa
 ```
 
 If the provider doesn't recognize a parameter, it will return an error, which is surfaced in the CLI output. See `samples/low_temperature.json` for an example.
+
+### Timing Stats (CSV)
+
+Pass `--timings` (`-T`) a file path to append the run's timing and token stats to a CSV. The file is created with a header if it doesn't exist, and appended to if it does — handy for benchmarking the same prompt across models or runs.
+
+```bash
+aicmd exec "Explain recursion" -T timings.csv
+```
+
+Columns: `provider, model, Total Time, Tokens per Second, Completion Tokens, Prompt Tokens, Total Tokens, Chunks, Prompt`. The `Prompt` column holds the first 100 characters of the prompt used. Prompt/total token fields are left blank when the provider doesn't report usage; completion tokens are estimated from output length when not provided.
+
+### Analyzing Timings
+
+The `analyze` command sends a timings CSV to a model for analysis. Pass the CSV file path (required) and, optionally, a custom analysis prompt. If no prompt is given, a default prompt is used that asks the model to perform a basic analysis and provide insights and recommendations. `--provider` and `--model` work the same as with `exec`.
+
+```bash
+aicmd analyze timings.csv                  # default analysis prompt
+aicmd analyze timings.csv "Is latency OK?" # custom analysis prompt
+aicmd analyze timings.csv -p openai -m gpt-4o
+aicmd analyze timings.csv -o report.md     # write the analysis to report.md
+```
+
+The command appends the CSV contents to the analysis prompt and streams the model's reply back to the terminal.
+
+The analysis is always written to a markdown file via `--output` (`-o`). If you supply a path, it's used as-is. If you omit it, the analysis is saved next to the timings file using the same base name with a `.md` extension (e.g. `timings.csv` → `timings.md`). Parent directories are created as needed.
 
 ## Sample Prompts You Can Use
 
