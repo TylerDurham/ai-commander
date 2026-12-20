@@ -25,36 +25,38 @@ Or, for local development, install editable into the project environment (run th
 
 ## Usage
 
-```bash
-aicmd --help
-aicmd --version
-aicmd config show
-aicmd models default gpt-4o                        # validates and pins default model
-aicmd exec "Explain recursion"                        # uses default provider and model
-aicmd exec "Explain recursion" --provider openai --model gpt-4o
-aicmd exec --file spec.json                            # prompt from a JSON file (prompt arg optional)
-aicmd exec --file spec.json --tools tools.json         # also send tools from a JSON file
-aicmd exec "What's the weather?" -t tools.json         # inline prompt + tools file
-aicmd exec "Explain recursion" -T timings.csv          # append timing stats to a CSV
-aicmd analyze timings.csv                    # send the CSV to a model for analysis (default prompt)
-aicmd analyze timings.csv "Summarize speed." # custom analysis prompt
-aicmd analyze timings.csv -o report.md       # write the analysis to report.md
-aicmd provider add openai https://api.openai.com/v1 --token sk-... --default
-aicmd p add openai https://api.openai.com/v1 --token sk-... --default  # alias
-aicmd provider list
-aicmd provider validate openai
-aicmd provider remove openai
-aicmd p ls                    # aliases: ls = list, rm = remove
-aicmd p rm openai
-aicmd models list              # lists models for the default provider
-aicmd models ls                # alias for list
-aicmd models list openai       # lists models for a specific provider
-aicmd m list                   # alias for models
-```
+| Command | Description | Example |
+| --- | --- | --- |
+| `aicmd --help` | Show help | `aicmd --help` |
+| `aicmd --version` | Show the version | `aicmd --version` |
+| `aicmd config show` | Show the config file location and its contents | `aicmd config show` |
+| `aicmd exec` | Execute a prompt against a provider; uses the default provider and model unless given | `aicmd exec "Explain recursion"` |
+|  | Specify the provider and model explicitly | `aicmd exec "Explain recursion" --provider openai --model gpt-4o` |
+|  | Prompt from a JSON file (prompt arg optional) | `aicmd exec --file spec.json` |
+|  | Also send tools from a JSON file | `aicmd exec --file spec.json --tools tools.json` |
+|  | Inline prompt + tools file | `aicmd exec "What's the weather?" -t tools.json` |
+|  | Append timing stats to a CSV | `aicmd exec "Explain recursion" -T timings.csv` |
+| `aicmd analyze` | Send a timings CSV to a model for analysis (default prompt) | `aicmd analyze timings.csv` |
+|  | Custom analysis prompt | `aicmd analyze timings.csv "Summarize speed."` |
+|  | Write the analysis to a file | `aicmd analyze timings.csv -o report.md` |
+| `aicmd provider add` | Add (or update) a provider; `p` is an alias for `provider` | `aicmd provider add openai https://api.openai.com/v1 --token sk-... --default` |
+|  | Aliased form | `aicmd p add openai https://api.openai.com/v1 --token sk-... --default` |
+| `aicmd provider list` | List all registered providers; `ls` is an alias | `aicmd provider list` |
+|  | Aliased form | `aicmd p ls` |
+| `aicmd provider validate` | Validate a stored provider by calling its `/models` endpoint | `aicmd provider validate openai` |
+| `aicmd provider remove` | Remove a provider; `rm` is an alias | `aicmd provider remove openai` |
+|  | Aliased form | `aicmd p rm openai` |
+| `aicmd models list` | List models for the default provider; `ls` and `m` are aliases | `aicmd models list` |
+|  | List models for a specific provider | `aicmd models list openai` |
+|  | Aliased form | `aicmd m list` |
+| `aicmd models default` | Validate and pin a provider's default model | `aicmd models default gpt-4o` |
 
 ## Configuration
 
-The config lives at `~/.config/ai-commander/config.json` (mode `0600`) and is created automatically. Providers are stored as a list under `"providers"`:
+The config lives at `~/.config/ai-commander/config.json` (mode `0600`) and is created automatically. While the config file is set with 
+`0600` permissions, you may wish to load an `api_token` from `env`. See the next section on ***Environment Variable Values***.
+
+Providers are stored as a list under `"providers"`:
 
 ```json
 {
@@ -69,7 +71,7 @@ The config lives at `~/.config/ai-commander/config.json` (mode `0600`) and is cr
     {
       "name": "ollama",
       "url": "https://ollama.my-domain.com/v1",
-      "api_token": "sk-...",
+      "api_token": "{env:MY_AI_API_TOKEN}",
       "default_model": "qwen3.5:latest"
     }
   ]
@@ -79,6 +81,33 @@ The config lives at `~/.config/ai-commander/config.json` (mode `0600`) and is cr
 Each provider carries its own `default_model`, so different providers can default to different models. There is no global default model — the model is always resolved from the selected provider (or passed explicitly with `--model`).
 
 API tokens are stored in plaintext in `config.json`, which is restricted to owner-only permissions. `provider list` masks tokens by default; pass `--show-tokens` to display them. If `--token` is omitted on `provider add`, the token is prompted with hidden input.
+
+### Environment Variable Values
+
+A string value that consists entirely of a single `{env:MY_ENV_VAR}` reference is replaced with the value of that environment variable when the config is loaded. This keeps secrets out of `config.json`:
+
+```json
+{
+  "providers": [
+    {
+      "name": "openai",
+      "url": "https://api.openai.com/v1",
+      "api_token": "{env:OPENAI_API_KEY}",
+      "default_model": "gpt-4o"
+    }
+  ]
+}
+```
+
+The replacement works at any depth in the config. Only exact `{env:VAR}` values are substituted — strings that merely contain one (e.g. `"prefix-{env:VAR}"`) are left as-is, as are malformed references. If the referenced variable is not set, the command fails with an error naming the variable and the config key, and exits with a non-zero status.
+
+The same syntax works on the command line for `provider add --token` (`-t`):
+
+```bash
+aicmd p add openai https://api.openai.com/v1 -t {env:OPENAI_API_KEY}
+```
+
+The reference is stored as-is in the config, so the actual token value is never persisted. The resolved value is used only for the endpoint validation that happens before anything is saved, and the variable must be set in the environment for the command to succeed. A plain (non-`{env:...}`) token is stored as-is, as before.
 
 When adding or updating a provider, the CLI calls the OpenAI-compatible `GET /models` endpoint with `Authorization: Bearer <token>`, expects a JSON `data` list, and reports the model count. If the endpoint fails, the change is not saved. `provider validate` performs the same check on an already-stored provider.
 
