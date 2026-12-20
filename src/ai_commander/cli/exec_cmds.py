@@ -15,8 +15,7 @@ from rich.table import Table
 from ai_commander.cli.cmd_completions import complete_model, complete_provider
 from ai_commander.config import load_config_or_exit
 from ai_commander.service.client import chat_completions_endpoint
-from ai_commander.service.models import get_default_model
-from ai_commander.service.providers import resolve_provider
+from ai_commander.service.providers import resolve_model, resolve_provider
 
 EXEC_TIMEOUT_SECONDS = 30
 
@@ -192,15 +191,10 @@ def exec_command(
     config = load_config_or_exit()
     try:
         resolved_provider = resolve_provider(config, provider)
-        default_model = get_default_model(config)
+        model_name = resolve_model(config, resolved_provider, model)
     except ValueError as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
-
-    model_name = model or default_model
-    if model_name is None:
-        typer.echo("Error: no model specified and no default model is set", err=True)
-        raise typer.Exit(code=1)
 
     console = Console()
     status = console.status("Waiting for model response...", spinner="dots")

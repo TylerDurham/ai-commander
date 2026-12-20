@@ -9,8 +9,12 @@ from rich.table import Table
 from ai_commander.cli.cmd_completions import complete_model, complete_provider
 from ai_commander.config import CONFIG_FILE, load_config_or_exit, save_config
 from ai_commander.service.client import fetch_provider_models
-from ai_commander.service.models import get_default_model, set_default_model
-from ai_commander.service.providers import get_providers, resolve_provider
+from ai_commander.service.models import get_default_model
+from ai_commander.service.providers import (
+    get_providers,
+    resolve_provider,
+    set_provider_default_model,
+)
 
 models_app = typer.Typer(
     help="Manage models.",
@@ -18,13 +22,16 @@ models_app = typer.Typer(
 )
 
 
-def _render_model_table(provider: dict[str, str], model_ids: list[str], default_model: str | None) -> None:
-    """Print a table of a provider's models, marking the default model."""
+def _render_model_table(
+    provider: dict[str, str | None], model_ids: list[str], global_default: str | None
+) -> None:
+    """Print a table of a provider's models, marking the effective default model."""
+    effective_default = provider.get("default_model") or global_default
     table = Table(title=f"{provider['name']} models ({len(model_ids)})")
     table.add_column("Model")
     table.add_column("Default")
     for model_id in sorted(model_ids):
-        is_default = "*" if model_id == default_model else ""
+        is_default = "*" if model_id == effective_default else ""
         table.add_row(model_id, is_default)
     Console().print(table)
 
@@ -97,13 +104,13 @@ def models_default_command(
         raise typer.Exit(code=1)
 
     try:
-        set_default_model(config, model)
+        set_provider_default_model(config, resolved_provider["name"], model)
     except ValueError as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
 
     save_config(config)
-    typer.echo(f"Set '{model}' as the default model in {CONFIG_FILE}")
+    typer.echo(f"Set '{model}' as the default model for provider '{resolved_provider['name']}'")
 
 
 # Command alias
