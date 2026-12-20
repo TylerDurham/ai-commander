@@ -1,5 +1,6 @@
 """Typer command for executing prompts against OpenAI-compatible models."""
 
+import csv
 import json
 import time
 import urllib.error
@@ -284,11 +285,10 @@ def display_tool_calls(stats: StreamStats) -> None:
 
 def display_stats(stats: StreamStats, elapsed: float) -> None:
     """Print a summary table of execution timing and token statistics."""
+    completion_tokens = _estimate_completion_tokens(stats)
     if stats.completion_tokens is not None:
-        completion_tokens = stats.completion_tokens
         completion_label = str(completion_tokens)
     else:
-        completion_tokens = max(1, round(stats.content_chars / 4)) if stats.content_chars else 0
         completion_label = f"~{completion_tokens}"
 
     tokens_per_second = completion_tokens / elapsed if elapsed > 0 else 0.0
@@ -305,6 +305,68 @@ def display_stats(stats: StreamStats, elapsed: float) -> None:
         table.add_row("Total tokens", str(stats.total_tokens))
     table.add_row("Chunks", str(stats.chunks))
     Console().print(table)
+
+
+TIMING_CSV_HEADER = [
+    "provider",
+    "model",
+    "Total Time",
+    "Tokens per Second",
+    "Completion Tokens",
+    "Prompt Tokens",
+    "Total Tokens",
+    "Chunks",
+    "Prompt",
+]
+
+
+def _estimate_completion_tokens(stats: StreamStats) -> int:
+    """Return the completion token count, estimated from output length if absent."""
+    if stats.completion_tokens is not None:
+        return stats.completion_tokens
+    if stats.content_chars:
+        return max(1, round(stats.content_chars / 4))
+    return 0
+
+
+def append_timing_csv(
+    path: Path,
+    provider: str,
+    model: str,
+    elapsed: float,
+    stats: StreamStats,
+    prompt: str,
+) -> None:
+    """Append a timing row to a CSV file, creating it (with a header) if needed.
+
+    The row captures provider, model, total time, tokens/sec, completion,
+    prompt, total, and chunk counts, plus the first 100 characters of the
+    prompt used. Prompt/total token fields are left blank when the provider
+    did not report usage.
+    """
+    completion_tokens = _estimate_completion_tokens(stats)
+    tokens_per_second = completion_tokens / elapsed if elapsed > 0 else 0.0
+    row = [
+        provider,
+        model,
+        f"{elapsed:.2f}",
+        f"{tokens_per_second:.1f}",
+        str(completion_tokens),
+        "" if stats.prompt_tokens is None else str(stats.prompt_tokens),
+        "" if stats.total_tokens is None else str(stats.total_tokens),
+        str(stats.chunks),
+        prompt[:100],
+    ]
+
+    exists = path.exists()
+    if exists and path.stat().st_size == 0:
+        exists = False  # an empty file gets a header, too
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle, quoting=csv.QUOTE_ALL)
+        if not exists:
+            writer.writerow(TIMING_CSV_HEADER)
+        writer.writerow(row)
 
 
 def _resolve_prompts(
@@ -380,6 +442,14 @@ def exec_command(
             help="Path to a JSON file containing a tools list (array of OpenAI function-tool objects).",
         ),
     ] = None,
+    timings: Annotated[
+        Path | None,
+        typer.Option(
+            "--timings",
+            "-T",
+            help="Append execution timing/token stats to this CSV file (created if missing).",
+        ),
+    ] = None,
 ) -> None:
     """Execute a prompt against an OpenAI-compatible model and print the reply."""
     if prompt is None and file is None:
@@ -395,6 +465,41 @@ def exec_command(
     except ValueError as exc:
         fail_on_value_error(exc)
 
+    stats, elapsed, _reply_text = _stream_reply(
+        resolved_provider,
+        model_name,
+        user_prompt,
+        system_prompt=system_prompt,
+        tools=tools,
+        extra_params=extra_params,
+    )
+    display_tool_calls(stats)
+    display_stats(stats, elapsed)
+
+    if timings is not None:
+        try:
+            append_timing_csv(
+                timings, resolved_provider["name"], model_name, elapsed, stats, user_prompt
+            )
+            typer.echo(f"Timing stats appended to {timings}")
+        except OSError as exc:
+            fail(f"Could not write timing stats to {timings}: {exc}")
+
+
+def _stream_reply(
+    provider: dict,
+    model: str,
+    prompt: str,
+    system_prompt: str | None = None,
+    tools: list[dict] | None = None,
+    extra_params: dict | None = None,
+) -> tuple[StreamStats, float, str]:
+    """Stream a chat reply to the terminal, returning (stats, elapsed, text).
+
+    Shows a spinner until the first chunk, then prints content chunks as they
+    arrive. The full reply text is also returned so callers can persist it.
+    Raises ValueError on provider or stream errors.
+    """
     console = Console()
     status = console.status("Waiting for model response...", spinner="dots")
     status.start()
@@ -402,21 +507,23 @@ def exec_command(
     printed = False
     stats = StreamStats()
     start_time = time.perf_counter()
+    pieces: list[str] = []
     try:
         for chunk in stream_prompt(
-            resolved_provider["url"],
-            resolved_provider["api_token"],
-            model_name,
-            user_prompt,
+            provider["url"],
+            provider["api_token"],
+            model,
+            prompt,
             stats,
             system_prompt=system_prompt,
-            tools=tools or None,
-            extra_params=extra_params or None,
+            tools=tools,
+            extra_params=extra_params,
         ):
             if not stopped:
                 status.stop()
                 stopped = True
             typer.echo(chunk, nl=False)
+            pieces.append(chunk)
             printed = True
     except ValueError as exc:
         if not stopped:
@@ -431,8 +538,7 @@ def exec_command(
     elapsed = time.perf_counter() - start_time
     if printed:
         typer.echo()
-    display_tool_calls(stats)
-    display_stats(stats, elapsed)
+    return stats, elapsed, "".join(pieces)
 
 
 def register(app: typer.Typer) -> None:

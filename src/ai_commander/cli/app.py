@@ -4,6 +4,7 @@ from typing import Annotated
 
 import typer
 
+from ai_commander.cli.analyze_cmds import register as register_analyze
 from ai_commander.cli.config_cmds import register as register_config
 from ai_commander.cli.exec_cmds import register as register_exec
 from ai_commander.cli.model_cmds import register as register_models
@@ -38,6 +39,7 @@ def callback(
         raise typer.Exit()
 
 
+register_analyze(app)
 register_config(app)
 register_exec(app)
 register_provider(app)
