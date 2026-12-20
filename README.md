@@ -7,6 +7,21 @@ familiar with the [Open AI API Specification](https://developers.openai.com/api/
 
 This tool was built using `Qwen3.8-27B-UD-Q4_K_M` paired with `Qwen3.8-27B-DFlash2` running on the [oMLX](https://omlx.ai/) inference engine on Apple Silicon. A secondary objective of this project was to test local AI coding, documentation, and troubleshooting... and the objective was simple: *Don't use Claude Code*. With the model above, the goal was met. Rather than purely "vibe-coding", I fed _reasonable_ tasks into the agent (my harness was [OpenCode](https://opencode.ai/)), and the models performed ***exceptionally*** well.
 
+## Table of Contents
+
+- [Installation](#installation)
+- [Usage](#usage)
+- [Configuration](#configuration)
+  - [Environment Variable Values](#environment-variable-values)
+  - [Prompt Files](#prompt-files)
+  - [Tool Files](#tool-files)
+  - [Extra Request Parameters](#extra-request-parameters)
+  - [Timing Stats (CSV)](#timing-stats-csv)
+  - [Analyzing Timings](#analyzing-timings)
+- [Sample Prompts You Can Use](#sample-prompts-you-can-use)
+- [How It Works](#how-it-works)
+- [Development](#development)
+
 ## Installation
 
 Install the `aicmd` command into `~/.local/bin` (so it's directly on your PATH) and set up shell completion:
