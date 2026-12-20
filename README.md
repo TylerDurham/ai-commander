@@ -2,7 +2,10 @@
 
 Python CLI for hitting OpenAI-compatible endpoints for testing, built with [uv](https://docs.astral.sh/uv/) for project and package management and [Typer](https://typer.tiangolo.com/) for command-line interfaces.
 
-I wrote this tool when I started exploring running models locally, and found myself running `curl` so many times, I figured I'd make it a little easier. It got me familiar with the [Open AI API Specification](https://developers.openai.com/api/reference/overview/) and I learned a lot about the models I run in my local AI lab.
+I wrote this tool when I started exploring running models locally, and found myself running `curl` so many times, I figured I'd make life a little easier. It got me 
+familiar with the [Open AI API Specification](https://developers.openai.com/api/reference/overview/) and I learned a lot about the models I run in my local AI lab.
+
+This tool was built using `Qwen3.8-27B-UD-Q4_K_M` paired with `Qwen3.8-27B-DFlash2` running on the [oMLX](https://omlx.ai/) inference engine on Apple Silicon. A secondary parameter of this project was to test local AI coding tools and troubleshooting, and the objective was simple: *Don't use Claude Code*. With the model above, the objective was met. Rather than purely "vive-coding", I fed reasonable tasks into the agent (my harness was [OpenCode](https://opencode.ai/)), and the models performed ***exceptionally*** well.
 
 ## Usage
 
